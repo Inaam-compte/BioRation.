@@ -14,7 +14,7 @@ type TableGroup = {
   rows: TableRow[]
 }
 
-function DataTable({ title, columns, rows }: TableGroup) {
+export function DataTable({ title, columns, rows }: TableGroup) {
   return (
     <div className="overflow-hidden rounded-lg border border-emerald-200 bg-white shadow-sm">
       <div className="border-b border-green-700 bg-green-600 px-4 py-3">
@@ -56,7 +56,7 @@ function DataTable({ title, columns, rows }: TableGroup) {
   )
 }
 
-const fourragesVerts: TableGroup[] = [
+export const fourragesVerts: TableGroup[] = [
   {
     title: 'Arbuste Phillyrea (الفيلارية)',
     columns: ['Valeur'],
@@ -142,7 +142,7 @@ const fourragesVerts: TableGroup[] = [
   },
 ]
 
-const fourragesSecs: TableGroup[] = [
+export const fourragesSecs: TableGroup[] = [
   {
     title: 'Foin d\'avoine (الڨرط)',
     columns: ['Valeur 1', 'Valeur 2', 'Valeur 3'],
@@ -165,7 +165,7 @@ const fourragesSecs: TableGroup[] = [
   },
 ]
 
-function Section({ title, children }: { title: string; children: React.ReactNode }) {
+export function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return (
     <section className="space-y-4">
       <h3 className="text-2xl font-bold text-gray-900">{title}</h3>

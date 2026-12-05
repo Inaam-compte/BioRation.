@@ -1,6 +1,7 @@
 'use client'
 
 import React from 'react'
+import { DataTable, Section, fourragesVerts, fourragesSecs } from './AlimentsGrossiersTables'
 
 type Culture = {
   fr: string
@@ -409,9 +410,26 @@ export default function CulturesFourrageresTables() {
         </p>
       </div>
 
-      {groups.map((group) => (
-        <CultureTable key={group.title} group={group} />
-      ))}
+      <Section title="Fourrages verts (أعلاف خضراء)">
+        {fourragesVerts.map((table) => (
+          <DataTable key={table.title} {...table} />
+        ))}
+      </Section>
+
+      <Section title="Fourrages secs (أعلاف جافة)">
+        {fourragesSecs.map((table) => (
+          <DataTable key={table.title} {...table} />
+        ))}
+      </Section>
+
+      <section className="space-y-4">
+        <h3 className="text-2xl font-bold text-gray-900">
+          Fiches agronomiques des cultures fourragères bio
+        </h3>
+        {groups.map((group) => (
+          <CultureTable key={group.title} group={group} />
+        ))}
+      </section>
     </div>
   )
 }
