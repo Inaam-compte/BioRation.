@@ -168,10 +168,8 @@ export default function AlimentsClient({
         list.map((aliment) => ({ fr: aliment.name_fr, ar: aliment.name_ar, category })),
       )
 
-    const entries = buildNameEntries(fromDatabase)
-    const wanted = selectedCategory && selectedCategory !== 'all' ? normalizeCategory(selectedCategory) : ''
-    return wanted ? entries.filter((entry) => entry.categories.includes(wanted)) : entries
-  }, [aliments, selectedCategory])
+    return buildNameEntries(fromDatabase)
+  }, [aliments])
 
   const totalAliments = Object.values(aliments).reduce((sum, categoryAliments) => sum + categoryAliments.length, 0)
   const customAliments = Object.values(aliments).reduce((sum, categoryAliments) => 
@@ -335,7 +333,11 @@ export default function AlimentsClient({
               <MagnifyingGlassIcon className="h-5 w-5 shrink-0 text-gray-400" />
               <select
                 value={selectedCategory}
-                onChange={(e) => setSelectedCategory(e.target.value)}
+                onChange={(e) => {
+                  // Classement par catégorie : on quitte le classement par lettre
+                  setSelectedCategory(e.target.value)
+                  setNameSort('default')
+                }}
                 className="w-full max-w-md rounded-md border-2 border-emerald-800 py-4 pl-5 pr-10 text-lg font-bold focus:border-emerald-900 focus:outline-none focus:ring-2 focus:ring-emerald-700"
               >
                 {/* Texte d'invite affiché quand rien n'est choisi, masqué dans la liste ouverte */}
@@ -357,7 +359,11 @@ export default function AlimentsClient({
               <MagnifyingGlassIcon className="h-5 w-5 shrink-0 text-gray-400" />
               <select
                 value={nameSort}
-                onChange={(e) => setNameSort(e.target.value as 'default' | NameMode)}
+                onChange={(e) => {
+                  // Classement par lettre : on quitte le classement par catégorie
+                  setNameSort(e.target.value as 'default' | NameMode)
+                  setSelectedCategory('')
+                }}
                 className="w-full max-w-md rounded-md border-2 border-emerald-800 py-4 pl-5 pr-10 text-lg font-bold focus:border-emerald-900 focus:outline-none focus:ring-2 focus:ring-emerald-700"
               >
                 <option value="default">حسب الإسم - Par nom</option>
