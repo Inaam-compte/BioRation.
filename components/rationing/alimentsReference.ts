@@ -80,8 +80,8 @@ const sources = (): Source[] => [
  * ajouter à « Mes aliments disponibles ». Leurs tableaux sont des analyses de
  * laboratoire (MAT, MM, NDF…) sans UFL / PDI / Ca / P : l'UFL, le PDIE et le PDIN sont
  * estimés en interne (voir estimationNutritive.ts) quand la composition est assez
- * complète. Sinon (cultures fourragères, tableaux incomplets) l'aliment est marqué
- * `valeursManquantes` : visible mais jamais utilisé dans le calcul.
+ * complète. Sinon (cultures fourragères, tableaux incomplets) ils reçoivent les valeurs
+ * médianes des aliments estimés de leur section : tous les aliments sont ainsi cochables.
  *
  * Un aliment déjà présent (même nom, même section) dans la liste de base est ignoré :
  * la version de la base, qui a des valeurs utilisables, est conservée.
@@ -89,27 +89,52 @@ const sources = (): Source[] => [
 export function alimentsDeReference(existants: AlimentDispo[]): AlimentDispo[] {
   const deja = new Set(existants.map((a) => `${a.categorie}|${frKey(a.nom)}`))
   const ajoutes: AlimentDispo[] = []
+  const toutes = sources()
 
-  for (const { nom, groupe, ms, estimation } of sources()) {
+  // Valeur médiane (MS, UFL, PDIE, PDIN) des aliments estimés de chaque section : sert de
+  // valeur par défaut aux aliments dont le tableau est trop incomplet (ou absent).
+  const mediane = (xs: number[]) => {
+    const s = [...xs].sort((a, b) => a - b)
+    return s.length === 0 ? 0 : s.length % 2 ? s[(s.length - 1) / 2] : (s[s.length / 2 - 1] + s[s.length / 2]) / 2
+  }
+  const parGroupe = (groupe: Groupe) => {
+    const e = toutes.filter((s) => s.groupe === groupe && s.estimation).map((s) => s.estimation!)
+    return {
+      ms: Math.round(mediane(e.map((x) => x.ms)) * 100) / 100,
+      ufl: Math.round(mediane(e.map((x) => x.ufl)) * 100) / 100,
+      pdie: Math.round(mediane(e.map((x) => x.pdie))),
+      pdin: Math.round(mediane(e.map((x) => x.pdin))),
+    }
+  }
+  const defauts: Record<Groupe, ReturnType<typeof parGroupe>> = {
+    fourrage: parGroupe('fourrage'),
+    verdure: parGroupe('verdure'),
+    concentre: parGroupe('concentre'),
+  }
+
+  for (const { nom, groupe, ms, estimation } of toutes) {
     const key = frKey(nom)
     const cle = `${groupe}|${key}`
     if (EXCLUS.has(key) || deja.has(cle)) continue
     deja.add(cle)
+
+    // 1) estimation propre à l'aliment ; 2) sinon valeurs médianes de sa section, avec
+    // sa propre MS quand le tableau n'en donne qu'une seule
+    const d = defauts[groupe]
+    const msPropre = /^\d+([.,]\d+)?$/.test(ms.trim()) ? toNumber(ms) : NaN
+    const valeurs = estimation ?? { ...d, ms: Number.isFinite(msPropre) ? msPropre : d.ms }
+
     ajoutes.push({
       id: `ref-${groupe}-${key.replace(/ /g, '-')}`,
       nom,
       categorie: groupe,
-      // Estimation interne depuis la composition du tableau ; sans assez de données,
-      // l'aliment reste grisé (valeursManquantes) plutôt que de recevoir des chiffres inventés.
-      ms_percentage: estimation?.ms ?? 0,
-      ufl_par_kg_ms: estimation?.ufl ?? 0,
-      pdie_par_kg_ms: estimation?.pdie ?? 0,
-      pdin_par_kg_ms: estimation?.pdin ?? 0,
+      ms_percentage: valeurs.ms,
+      ufl_par_kg_ms: valeurs.ufl,
+      pdie_par_kg_ms: valeurs.pdie,
+      pdin_par_kg_ms: valeurs.pdin,
       calcium_par_kg_ms: 0, // non fournis par les tableaux
       phosphore_par_kg_ms: 0,
       biologique: false,
-      valeursManquantes: !estimation,
-      msAffichage: estimation ? undefined : ms || undefined,
     })
   }
 
