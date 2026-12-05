@@ -14,15 +14,11 @@ import {
   proposerCorrection
 } from '@/lib/ration-optimizer'
 import type { AnimalType } from '@/components/rationing/BesoinsCalculator'
-import type { ValeursAliment } from '@/components/rationing/useValeursAliments'
 
 interface RationOptimizerProps {
   animalType: AnimalType
   besoins: DairyCowNeeds | BeefBullNeeds | SheepNeeds
   aliments: AlimentDispo[]
-  msParDefaut?: Record<string, string | undefined>
-  onSaveValeurs?: (id: string, valeurs: ValeursAliment) => void
-  onResetValeurs?: (id: string) => void
 }
 
 function getBesoinEnergie(besoins: DairyCowNeeds | BeefBullNeeds | SheepNeeds): number {
@@ -35,7 +31,7 @@ function getBesoinEnergie(besoins: DairyCowNeeds | BeefBullNeeds | SheepNeeds): 
  * - si oui, confirmation ("ça va")
  * - sinon, proposition de correction (aliments à ajouter en quantité, ou à réduire)
  */
-export function RationOptimizer({ animalType, besoins, aliments, msParDefaut, onSaveValeurs, onResetValeurs }: RationOptimizerProps) {
+export function RationOptimizer({ animalType, besoins, aliments }: RationOptimizerProps) {
   const [quantites, setQuantites] = useState<Record<string, number>>({})
 
   const handleQuantiteChange = (id: string, quantiteBrute: number) => {
@@ -73,14 +69,7 @@ export function RationOptimizer({ animalType, besoins, aliments, msParDefaut, on
   return (
     <div className="grid gap-6 lg:grid-cols-3">
       <div className="lg:col-span-1 space-y-4">
-        <FeedSelector
-          aliments={aliments}
-          quantites={quantites}
-          onQuantiteChange={handleQuantiteChange}
-          msParDefaut={msParDefaut}
-          onSaveValeurs={onSaveValeurs}
-          onResetValeurs={onResetValeurs}
-        />
+        <FeedSelector aliments={aliments} quantites={quantites} onQuantiteChange={handleQuantiteChange} />
       </div>
 
       <div className="lg:col-span-2 space-y-4">

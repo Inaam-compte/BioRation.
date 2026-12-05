@@ -3,7 +3,6 @@
 import React, { useMemo, useState } from 'react'
 import { Input } from '@/components/ui/input'
 import { AlimentDispo } from '@/lib/ration-optimizer'
-import type { ValeursAliment } from '@/components/rationing/useValeursAliments'
 
 const GROUP_ORDER = ['fourrage', 'verdure', 'concentre'] as const
 
@@ -17,77 +16,9 @@ interface Props {
   aliments: AlimentDispo[]
   quantites: Record<string, number>
   onQuantiteChange: (id: string, quantiteBrute: number) => void
-  // MS affichée par le tableau de référence, par id (pré-remplit le formulaire si c'est un nombre unique)
-  msParDefaut?: Record<string, string | undefined>
-  onSaveValeurs?: (id: string, valeurs: ValeursAliment) => void
-  onResetValeurs?: (id: string) => void
 }
 
-type Brouillon = { ms: string; ufl: string; pdie: string; pdin: string; ca: string; p: string; bio: boolean }
-
-const CHAMPS: { cle: Exclude<keyof Brouillon, 'bio'>; label: string; unite: string }[] = [
-  { cle: 'ms', label: 'MS', unite: '%' },
-  { cle: 'ufl', label: 'UFL', unite: '/kg MS' },
-  { cle: 'pdie', label: 'PDIE', unite: 'g/kg MS' },
-  { cle: 'pdin', label: 'PDIN', unite: 'g/kg MS' },
-  { cle: 'ca', label: 'Ca', unite: 'g/kg MS' },
-  { cle: 'p', label: 'P', unite: 'g/kg MS' },
-]
-
-const enTexte = (n: number) => String(n).replace('.', ',')
-// Accepte la virgule décimale ; renvoie NaN si vide ou invalide
-const enNombre = (s: string) => (s.trim() === '' ? NaN : Number(s.trim().replace(',', '.')))
-
-export function FeedSelector({ aliments, quantites, onQuantiteChange, msParDefaut, onSaveValeurs, onResetValeurs }: Props) {
-  // Aliment dont le formulaire de valeurs est ouvert, et son brouillon
-  const [edition, setEdition] = useState<string | null>(null)
-  const [brouillon, setBrouillon] = useState<Brouillon>({ ms: '', ufl: '', pdie: '', pdin: '', ca: '', p: '', bio: false })
-  const [erreur, setErreur] = useState('')
-
-  const ouvrirFormulaire = (a: AlimentDispo) => {
-    // Aliment déjà renseigné : on repart de ses valeurs. Sinon la MS n'est pré-remplie
-    // que si le tableau de référence n'en donne qu'une seule (sinon : à choisir).
-    const msRef = msParDefaut?.[a.id]
-    const msUnique = msRef && /^\d+([.,]\d+)?$/.test(msRef.trim()) ? msRef.trim() : ''
-    setBrouillon(
-      a.valeursSaisies
-        ? {
-            ms: enTexte(a.ms_percentage),
-            ufl: enTexte(a.ufl_par_kg_ms),
-            pdie: enTexte(a.pdie_par_kg_ms),
-            pdin: enTexte(a.pdin_par_kg_ms),
-            ca: enTexte(a.calcium_par_kg_ms),
-            p: enTexte(a.phosphore_par_kg_ms),
-            bio: a.biologique,
-          }
-        : { ms: msUnique, ufl: '', pdie: '', pdin: '', ca: '', p: '', bio: false },
-    )
-    setErreur('')
-    setEdition(a.id)
-  }
-
-  const validerFormulaire = (id: string) => {
-    const n = {
-      ms: enNombre(brouillon.ms),
-      ufl: enNombre(brouillon.ufl),
-      pdie: enNombre(brouillon.pdie),
-      pdin: enNombre(brouillon.pdin),
-      ca: enNombre(brouillon.ca),
-      p: enNombre(brouillon.p),
-    }
-    if (Object.values(n).some((v) => !Number.isFinite(v) || v < 0)) {
-      setErreur('Remplissez tous les champs avec des nombres positifs ou nuls.')
-      return
-    }
-    if (n.ms <= 0 || n.ms > 100) {
-      setErreur('La MS doit être comprise entre 0 et 100 %.')
-      return
-    }
-    onSaveValeurs?.(id, { ...n, bio: brouillon.bio })
-    setEdition(null)
-    setErreur('')
-  }
-
+export function FeedSelector({ aliments, quantites, onQuantiteChange }: Props) {
   // Coché indépendamment de la quantité : cocher un aliment affiche 0 kg par défaut
   // (à l'utilisateur de saisir la vraie quantité), sans se décocher automatiquement.
   const [cochés, setCochés] = useState<Set<string>>(new Set())
@@ -121,11 +52,9 @@ export function FeedSelector({ aliments, quantites, onQuantiteChange, msParDefau
     // Aliment de référence sans UFL / PDI / Ca / P : visible mais jamais utilisable
     const incomplet = a.valeursManquantes === true
     const active = !incomplet && cochés.has(a.id)
-    const formulaireOuvert = edition === a.id
-    const peutSaisir = !!onSaveValeurs && (incomplet || a.valeursSaisies === true)
     return (
-      <div key={a.id} className="space-y-1">
       <div
+        key={a.id}
         className={`flex items-center gap-2 border p-2 rounded ${incomplet ? 'bg-gray-50 opacity-75' : 'bg-white'}`}
       >
         <input
@@ -144,22 +73,10 @@ export function FeedSelector({ aliments, quantites, onQuantiteChange, msParDefau
               <div className="text-xs text-gray-500">
                 {a.msAffichage ? `MS ${a.msAffichage}%` : 'MS à renseigner'}
               </div>
-              <div className="text-xs text-amber-700">Valeurs nutritionnelles à renseigner</div>
+              <div className="text-xs text-amber-700">Données insuffisantes pour le calcul</div>
             </>
           ) : (
-            <div className="text-xs text-gray-500">
-              MS {a.valeursSaisies ? enTexte(a.ms_percentage) : a.ms_percentage}%
-              {a.valeursSaisies && <span className="ml-1 text-blue-700">{' '}· valeurs saisies</span>}
-            </div>
-          )}
-          {peutSaisir && !formulaireOuvert && (
-            <button
-              type="button"
-              onClick={() => ouvrirFormulaire(a)}
-              className="mt-0.5 text-xs font-medium text-blue-700 underline hover:text-blue-900"
-            >
-              {a.valeursSaisies ? 'Modifier les valeurs' : 'Renseigner les valeurs'}
-            </button>
+            <div className="text-xs text-gray-500">MS {a.ms_percentage}%</div>
           )}
         </div>
         <Input
@@ -172,73 +89,6 @@ export function FeedSelector({ aliments, quantites, onQuantiteChange, msParDefau
           onChange={(e) => onQuantiteChange(a.id, parseFloat(e.target.value) || 0)}
           className="w-20 h-8 text-xs"
         />
-      </div>
-      {formulaireOuvert && (
-        <form
-          className="space-y-2 rounded border border-blue-200 bg-blue-50/50 p-2"
-          onSubmit={(e) => {
-            e.preventDefault()
-            validerFormulaire(a.id)
-          }}
-        >
-          <p className="text-[11px] text-gray-600">
-            Saisissez les valeurs de votre source (tables INRA, analyse du laboratoire). Elles sont
-            enregistrées dans ce navigateur uniquement.
-          </p>
-          <div className="grid grid-cols-2 gap-2">
-            {CHAMPS.map((c) => (
-              <label key={c.cle} className="text-[11px] text-gray-700">
-                {c.label} <span className="text-gray-500">({c.unite})</span>
-                <Input
-                  type="text"
-                  inputMode="decimal"
-                  required
-                  value={brouillon[c.cle]}
-                  onChange={(e) => setBrouillon((b) => ({ ...b, [c.cle]: e.target.value }))}
-                  className="mt-0.5 h-8 text-xs"
-                />
-              </label>
-            ))}
-          </div>
-          <label className="flex items-center gap-2 text-xs text-gray-700">
-            <input
-              type="checkbox"
-              checked={brouillon.bio}
-              onChange={(e) => setBrouillon((b) => ({ ...b, bio: e.target.checked }))}
-            />
-            Aliment biologique
-          </label>
-          {erreur && <p className="text-xs text-red-600">{erreur}</p>}
-          <div className="flex flex-wrap items-center gap-3">
-            <button
-              type="submit"
-              className="rounded bg-green-600 px-3 py-1 text-xs font-medium text-white hover:bg-green-700"
-            >
-              Enregistrer
-            </button>
-            <button
-              type="button"
-              onClick={() => setEdition(null)}
-              className="text-xs text-gray-600 underline"
-            >
-              Annuler
-            </button>
-            {a.valeursSaisies && (
-              <button
-                type="button"
-                onClick={() => {
-                  toggle(a.id, false)
-                  onResetValeurs?.(a.id)
-                  setEdition(null)
-                }}
-                className="ml-auto text-xs text-red-600 underline"
-              >
-                Réinitialiser
-              </button>
-            )}
-          </div>
-        </form>
-      )}
       </div>
     )
   }

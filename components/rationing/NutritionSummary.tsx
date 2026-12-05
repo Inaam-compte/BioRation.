@@ -261,7 +261,7 @@ export function NutritionSummary({ ration, besoins, animalType }: NutritionSumma
             </div>
             <div className="rounded-lg border border-gray-200 p-3">
               <div className="text-xs text-gray-500 mb-1">Ratio Ca:P</div>
-              <div className="text-lg font-bold text-gray-900">{(ration.totalCalcium / ration.totalPhosphore).toFixed(2)}:1</div>
+              <div className="text-lg font-bold text-gray-900">{ration.totalPhosphore > 0 ? `${(ration.totalCalcium / ration.totalPhosphore).toFixed(2)}:1` : '—'}</div>
               <div className="text-xs text-gray-400 mt-1">idéal: 1.5-2:1</div>
             </div>
           </div>

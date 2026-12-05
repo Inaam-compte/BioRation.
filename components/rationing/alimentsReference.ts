@@ -4,6 +4,7 @@ import { graminees, legumineuses, autresGrains } from '@/components/aliments/Mat
 import { tables as sousProduitsTables } from '@/components/aliments/SousProduitsTables'
 import { groups as culturesGroups } from '@/components/aliments/CulturesFourrageresTables'
 import { frKey, parseTitle } from '@/components/aliments/alimentIndex'
+import { estimerValeurNutritive, type EstimationNutritive } from '@/components/rationing/estimationNutritive'
 
 type Groupe = AlimentDispo['categorie']
 
@@ -23,7 +24,7 @@ const SOUS_PRODUITS_GROUPE: Record<string, Groupe> = {
 // Cultures fourragères récoltées en grain : concentrés ; les autres sont des fourrages verts
 const CULTURES_EN_GRAIN = new Set(['feverole', 'lupin blanc'])
 
-type Source = { nom: string; groupe: Groupe; ms: string }
+type Source = { nom: string; groupe: Groupe; ms: string; estimation?: EstimationNutritive | null }
 
 type TableLike = { title: string; rows: { label: string; values: string[] }[] }
 
@@ -48,7 +49,12 @@ const formatMs = (table: TableLike): string => {
 const fromTables = (tables: TableLike[], groupe: Groupe | ((nom: string) => Groupe)): Source[] =>
   tables.map((table) => {
     const nom = parseTitle(table.title).fr
-    return { nom, groupe: typeof groupe === 'function' ? groupe(nom) : groupe, ms: formatMs(table) }
+    return {
+      nom,
+      groupe: typeof groupe === 'function' ? groupe(nom) : groupe,
+      ms: formatMs(table),
+      estimation: estimerValeurNutritive(table, nom),
+    }
   })
 
 const sources = (): Source[] => [
@@ -72,9 +78,10 @@ const sources = (): Source[] => [
 /**
  * Aliments de la page « Aliments » (tableaux de référence + cultures fourragères) à
  * ajouter à « Mes aliments disponibles ». Leurs tableaux sont des analyses de
- * laboratoire qui ne fournissent pas (ou pas de façon fiable) l'UFL, le PDIE, le PDIN,
- * le calcium et le phosphore : ils sont donc marqués `valeursManquantes` et ne sont
- * jamais utilisés dans le calcul tant que ces valeurs ne sont pas renseignées.
+ * laboratoire (MAT, MM, NDF…) sans UFL / PDI / Ca / P : l'UFL, le PDIE et le PDIN sont
+ * estimés en interne (voir estimationNutritive.ts) quand la composition est assez
+ * complète. Sinon (cultures fourragères, tableaux incomplets) l'aliment est marqué
+ * `valeursManquantes` : visible mais jamais utilisé dans le calcul.
  *
  * Un aliment déjà présent (même nom, même section) dans la liste de base est ignoré :
  * la version de la base, qui a des valeurs utilisables, est conservée.
@@ -83,7 +90,7 @@ export function alimentsDeReference(existants: AlimentDispo[]): AlimentDispo[] {
   const deja = new Set(existants.map((a) => `${a.categorie}|${frKey(a.nom)}`))
   const ajoutes: AlimentDispo[] = []
 
-  for (const { nom, groupe, ms } of sources()) {
+  for (const { nom, groupe, ms, estimation } of sources()) {
     const key = frKey(nom)
     const cle = `${groupe}|${key}`
     if (EXCLUS.has(key) || deja.has(cle)) continue
@@ -92,15 +99,17 @@ export function alimentsDeReference(existants: AlimentDispo[]): AlimentDispo[] {
       id: `ref-${groupe}-${key.replace(/ /g, '-')}`,
       nom,
       categorie: groupe,
-      ms_percentage: 0,
-      ufl_par_kg_ms: 0,
-      pdie_par_kg_ms: 0,
-      pdin_par_kg_ms: 0,
-      calcium_par_kg_ms: 0,
+      // Estimation interne depuis la composition du tableau ; sans assez de données,
+      // l'aliment reste grisé (valeursManquantes) plutôt que de recevoir des chiffres inventés.
+      ms_percentage: estimation?.ms ?? 0,
+      ufl_par_kg_ms: estimation?.ufl ?? 0,
+      pdie_par_kg_ms: estimation?.pdie ?? 0,
+      pdin_par_kg_ms: estimation?.pdin ?? 0,
+      calcium_par_kg_ms: 0, // non fournis par les tableaux
       phosphore_par_kg_ms: 0,
       biologique: false,
-      valeursManquantes: true,
-      msAffichage: ms || undefined,
+      valeursManquantes: !estimation,
+      msAffichage: estimation ? undefined : ms || undefined,
     })
   }
 
