@@ -23,12 +23,32 @@ const SOUS_PRODUITS_GROUPE: Record<string, Groupe> = {
 // Cultures fourragères récoltées en grain : concentrés ; les autres sont des fourrages verts
 const CULTURES_EN_GRAIN = new Set(['feverole', 'lupin blanc'])
 
-type Source = { nom: string; groupe: Groupe }
+type Source = { nom: string; groupe: Groupe; ms: string }
 
-const fromTables = (tables: { title: string }[], groupe: Groupe | ((nom: string) => Groupe)): Source[] =>
+type TableLike = { title: string; rows: { label: string; values: string[] }[] }
+
+const toNumber = (value: string) => parseFloat(value.replace(',', '.'))
+
+// MS (%) du tableau : une valeur telle quelle ; 2 ou 3 valeurs distinctes : toutes ;
+// au-delà : la fourchette min–max. Virgule décimale comme dans les tableaux.
+const formatMs = (table: TableLike): string => {
+  // Libellés rencontrés : « MS (%) » et « % MS »
+  const row = table.rows.find((r) => /^%?\s*MS\b/i.test(r.label.trim()))
+  if (!row) return ''
+  const values = [...new Set(
+    row.values.map((v) => v.trim()).filter((v) => v !== '' && !Number.isNaN(toNumber(v))),
+  )].map((v) => v.replace('.', ','))
+  if (values.length === 0) return ''
+  if (values.length <= 3) return values.join(' / ')
+  const numbers = values.map(toNumber)
+  const fmt = (n: number) => String(n).replace('.', ',')
+  return `${fmt(Math.min(...numbers))}–${fmt(Math.max(...numbers))}`
+}
+
+const fromTables = (tables: TableLike[], groupe: Groupe | ((nom: string) => Groupe)): Source[] =>
   tables.map((table) => {
     const nom = parseTitle(table.title).fr
-    return { nom, groupe: typeof groupe === 'function' ? groupe(nom) : groupe }
+    return { nom, groupe: typeof groupe === 'function' ? groupe(nom) : groupe, ms: formatMs(table) }
   })
 
 const sources = (): Source[] => [
@@ -44,6 +64,7 @@ const sources = (): Source[] => [
     group.cultures.map((culture): Source => ({
       nom: culture.fr,
       groupe: CULTURES_EN_GRAIN.has(frKey(culture.fr)) ? 'concentre' : 'verdure',
+      ms: '', // les fiches des cultures ne donnent pas de MS chiffrée
     })),
   ),
 ]
@@ -62,7 +83,7 @@ export function alimentsDeReference(existants: AlimentDispo[]): AlimentDispo[] {
   const deja = new Set(existants.map((a) => `${a.categorie}|${frKey(a.nom)}`))
   const ajoutes: AlimentDispo[] = []
 
-  for (const { nom, groupe } of sources()) {
+  for (const { nom, groupe, ms } of sources()) {
     const key = frKey(nom)
     const cle = `${groupe}|${key}`
     if (EXCLUS.has(key) || deja.has(cle)) continue
@@ -79,6 +100,7 @@ export function alimentsDeReference(existants: AlimentDispo[]): AlimentDispo[] {
       phosphore_par_kg_ms: 0,
       biologique: false,
       valeursManquantes: true,
+      msAffichage: ms || undefined,
     })
   }
 

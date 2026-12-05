@@ -22,6 +22,9 @@ export interface AlimentDispo {
   // Aliment de référence (page Aliments) dont l'UFL, le PDI, le calcium ou le phosphore
   // ne sont pas encore renseignés : affiché dans le sélecteur mais exclu du calcul.
   valeursManquantes?: boolean
+  // MS (%) telle que donnée par le tableau de référence (texte : une ou plusieurs
+  // valeurs, ex. « 21,22 / 92,82 »). Affichage seulement, jamais utilisé en calcul.
+  msAffichage?: string
   especesCompatibles?: Espece[] // si absent: compatible avec toutes les espèces
 }
 

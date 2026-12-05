@@ -69,7 +69,12 @@ export function FeedSelector({ aliments, quantites, onQuantiteChange }: Props) {
             {a.biologique && <span className="text-xs text-green-600 font-normal">bio</span>}
           </div>
           {incomplet ? (
-            <div className="text-xs text-amber-700">Valeurs nutritionnelles à renseigner</div>
+            <>
+              <div className="text-xs text-gray-500">
+                {a.msAffichage ? `MS ${a.msAffichage}%` : 'MS à renseigner'}
+              </div>
+              <div className="text-xs text-amber-700">Valeurs nutritionnelles à renseigner</div>
+            </>
           ) : (
             <div className="text-xs text-gray-500">MS {a.ms_percentage}%</div>
           )}
