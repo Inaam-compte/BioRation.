@@ -1,15 +1,16 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { prisma } from '@/lib/prisma'
-import { DEFAULT_USER_ID } from '@/lib/auth-utils'
+import { requireUserId } from '@/lib/auth-utils'
 
 export async function PATCH(req: NextRequest) {
   try {
+    const userId = await requireUserId()
     const body = await req.json()
     const { name, exploitantName, gouvernorat, animalCount } = body
 
     // Update user in database
     const updatedUser = await prisma.user.update({
-      where: { id: DEFAULT_USER_ID },
+      where: { id: userId },
       data: {
         name: name || null,
         exploitantName: exploitantName || null,

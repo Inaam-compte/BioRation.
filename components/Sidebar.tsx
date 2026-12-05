@@ -3,7 +3,8 @@
 import React, { useState } from 'react'
 import Link from 'next/link'
 import Image from 'next/image'
-import { usePathname } from 'next/navigation'
+import { usePathname, useRouter } from 'next/navigation'
+import { authClient } from '@/lib/auth-client'
 import { 
   HomeIcon, 
   CubeIcon, 
@@ -155,9 +156,16 @@ function NavItem({ item, pathname, onClose, isDesktop }: {
   )
 }
 
-export default function Sidebar() {
+export default function Sidebar({ utilisateur }: { utilisateur?: { name: string; email: string } | null }) {
   const [sidebarOpen, setSidebarOpen] = useState(false)
   const pathname = usePathname()
+  const router = useRouter()
+
+  const seDeconnecter = async () => {
+    await authClient.signOut()
+    router.push('/sign-in')
+    router.refresh()
+  }
 
   const sidebarContent = (onClose?: () => void, isDesktop?: boolean) => (
     <>
@@ -198,6 +206,19 @@ export default function Sidebar() {
 
       {/* Footer section */}
       <div className="mt-auto border-t border-gray-200 pt-3 px-2 pb-2 space-y-1">
+        {utilisateur && (
+          <div className="rounded-xl bg-white/70 px-3 py-2 ring-1 ring-emerald-200/80">
+            <div className="truncate text-sm font-semibold text-emerald-900">{utilisateur.name}</div>
+            <div className="truncate text-xs text-gray-500">{utilisateur.email}</div>
+            <button
+              type="button"
+              onClick={seDeconnecter}
+              className="mt-1 text-xs font-medium text-red-600 hover:underline"
+            >
+              Se déconnecter
+            </button>
+          </div>
+        )}
         <Link
           href="/tips"
           onClick={onClose}

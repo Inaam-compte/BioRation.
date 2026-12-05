@@ -1,11 +1,11 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { prisma } from '@/lib/prisma'
-import { DEFAULT_USER_ID } from '@/lib/auth-utils'
+import { requireUserId } from '@/lib/auth-utils'
 
 // GET /api/stock-movements - Get stock movements for a user
 export async function GET(request: NextRequest) {
   try {
-    const userId = DEFAULT_USER_ID
+    const userId = await requireUserId()
 
     const url = new URL(request.url)
     const stockId = url.searchParams.get('stockId')
@@ -54,7 +54,7 @@ export async function GET(request: NextRequest) {
 // POST /api/stock-movements - Create a new stock movement
 export async function POST(request: NextRequest) {
   try {
-    const userId = DEFAULT_USER_ID
+    const userId = await requireUserId()
 
     const body = await request.json()
     const { stockId, type, quantity, reason, reference } = body

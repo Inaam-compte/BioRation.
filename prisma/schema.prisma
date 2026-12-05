@@ -13,9 +13,10 @@ datasource db {
 
 model User {
   id             String   @id @default(cuid())
-  email          String?
+  email          String?  @unique
   emailVerified  Boolean  @default(false)
   name           String?
+  image          String?
   phone          String?  @unique
   exploitantName String?
   gouvernorat    String?
@@ -56,6 +57,10 @@ model Account {
   password     String?
   accessToken  String?
   refreshToken String?
+  idToken      String?
+  scope        String?
+  accessTokenExpiresAt  DateTime?
+  refreshTokenExpiresAt DateTime?
   expiresAt    DateTime?
   createdAt    DateTime  @default(now())
   updatedAt    DateTime  @updatedAt

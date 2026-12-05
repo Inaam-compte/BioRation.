@@ -1,11 +1,11 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { prisma } from '@/lib/prisma'
-import { DEFAULT_USER_ID } from '@/lib/auth-utils'
+import { requireUserId } from '@/lib/auth-utils'
 
 // GET /api/stocks - Get all stocks for the user
 export async function GET() {
   try {
-    const userId = DEFAULT_USER_ID
+    const userId = await requireUserId()
 
     const stocks = await prisma.stock.findMany({
       where: { userId },
@@ -73,7 +73,7 @@ export async function GET() {
 // POST /api/stocks - Create a new stock item
 export async function POST(request: NextRequest) {
   try {
-    const userId = DEFAULT_USER_ID
+    const userId = await requireUserId()
 
     const body = await request.json()
     const { alimentId, currentStock, minStock, maxStock, unitCost, supplierId } = body

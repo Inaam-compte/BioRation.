@@ -1,5 +1,4 @@
 ﻿"use client";
-import { getDefaultUser } from '@/lib/auth-utils';
 import { useRouter } from 'next/navigation';
 import { useEffect } from 'react';
 

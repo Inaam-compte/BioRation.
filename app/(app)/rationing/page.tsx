@@ -1,5 +1,5 @@
 import { prisma } from '@/lib/prisma'
-import { DEFAULT_USER_ID } from '@/lib/auth-utils'
+import { requireUserId } from '@/lib/auth-utils'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import Link from 'next/link'
@@ -10,7 +10,7 @@ import { AddAnimalDialog } from '@/components/add-animal-dialog'
 export const dynamic = 'force-dynamic'
 
 export default async function RationingPage() {
-  const userId = DEFAULT_USER_ID
+  const userId = await requireUserId()
 
   const animals = await prisma.animal.findMany({
     where: { userId },

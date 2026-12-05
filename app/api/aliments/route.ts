@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { prisma } from '@/lib/prisma'
-import { DEFAULT_USER_ID } from '@/lib/auth-utils'
+import { requireUserId } from '@/lib/auth-utils'
 import { Prisma } from '@prisma/client'
 import { z } from 'zod'
 
@@ -68,7 +68,7 @@ const alimentSchema = z.object({
 
 export async function GET(request: NextRequest) {
   try {
-    const userId = DEFAULT_USER_ID
+    const userId = await requireUserId()
 
     const { searchParams } = new URL(request.url)
     const category = searchParams.get('category')
@@ -113,7 +113,7 @@ export async function GET(request: NextRequest) {
 
 export async function POST(request: NextRequest) {
   try {
-    const userId = DEFAULT_USER_ID
+    const userId = await requireUserId()
 
     const body = await request.json()
     const validatedData = alimentSchema.parse(body)

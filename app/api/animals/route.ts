@@ -1,10 +1,10 @@
 import { prisma } from '@/lib/prisma'
 import { NextResponse } from 'next/server'
-import { DEFAULT_USER_ID } from '@/lib/auth-utils'
+import { requireUserId } from '@/lib/auth-utils'
 
 export async function POST(request: Request) {
   try {
-    const userId = DEFAULT_USER_ID
+    const userId = await requireUserId()
 
     const body = await request.json()
     const {
@@ -52,7 +52,7 @@ export async function POST(request: Request) {
 
 export async function GET() {
   try {
-    const userId = DEFAULT_USER_ID
+    const userId = await requireUserId()
 
     const animals = await prisma.animal.findMany({
       where: { userId },

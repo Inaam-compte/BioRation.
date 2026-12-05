@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { prisma } from '@/lib/prisma'
-import { DEFAULT_USER_ID } from '@/lib/auth-utils'
+import { requireUserId } from '@/lib/auth-utils'
 
 interface RouteParams {
   params: Promise<{
@@ -12,7 +12,7 @@ interface RouteParams {
 export async function GET(request: NextRequest, { params }: RouteParams) {
   try {
     const { id } = await params
-    const userId = DEFAULT_USER_ID
+    const userId = await requireUserId()
 
     const stock = await prisma.stock.findFirst({
       where: { 
@@ -44,7 +44,7 @@ export async function GET(request: NextRequest, { params }: RouteParams) {
 export async function PUT(request: NextRequest, { params }: RouteParams) {
   try {
     const { id } = await params
-    const userId = DEFAULT_USER_ID
+    const userId = await requireUserId()
 
     const body = await request.json()
     const { currentStock, minStock, maxStock, unitCost, supplierId } = body
@@ -103,7 +103,7 @@ export async function PUT(request: NextRequest, { params }: RouteParams) {
 export async function DELETE(request: NextRequest, { params }: RouteParams) {
   try {
     const { id } = await params
-    const userId = DEFAULT_USER_ID
+    const userId = await requireUserId()
 
     // Check if stock exists and belongs to user
     const stock = await prisma.stock.findFirst({

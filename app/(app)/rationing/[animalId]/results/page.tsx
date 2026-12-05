@@ -1,6 +1,6 @@
 import { notFound } from 'next/navigation'
 import { prisma } from '@/lib/prisma'
-import { DEFAULT_USER_ID } from '@/lib/auth-utils'
+import { requireUserId } from '@/lib/auth-utils'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
@@ -16,7 +16,7 @@ interface PageProps {
 
 export default async function ResultsPage({ params }: PageProps) {
   const { animalId } = await params
-  const userId = DEFAULT_USER_ID
+  const userId = await requireUserId()
 
   const animal = await prisma.animal.findUnique({
     where: { 

@@ -1,10 +1,10 @@
 import { RuminantsTabs } from "@/components/rationing/RuminantsTabs"
-import { DEFAULT_USER_ID } from "@/lib/auth-utils"
+import { requireUserId } from "@/lib/auth-utils"
 
 export default async function FormulesRuminantsPage() {
   // Prototype: ration formulation component currently uses internal demo data.
   // We pass `null` for besoins for now because this page does not yet fetch animal-specific requirements.
-  void DEFAULT_USER_ID
+  await requireUserId()
 
   return (
     <div className="p-4 sm:p-6 lg:p-8 max-w-[1200px] mx-auto">

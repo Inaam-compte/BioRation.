@@ -1,10 +1,14 @@
 import Sidebar from "@/components/Sidebar"
+import { getSessionUser, isAuthEnabled } from "@/lib/auth-utils"
 
-export default function AppLayout({
+export default async function AppLayout({
   children,
 }: {
   children: React.ReactNode
 }) {
+  // Nom et e-mail affichés dans le menu (avec « Se déconnecter ») uniquement si la connexion est activée
+  const utilisateur = isAuthEnabled() ? await getSessionUser() : null
+
   return (
     <div className="relative min-h-screen bg-gray-50 isolate overflow-hidden">
       <div className="pointer-events-none fixed inset-0 z-0" aria-hidden="true">
@@ -20,7 +24,7 @@ export default function AppLayout({
       </div>
 
       <div className="relative z-20">
-        <Sidebar />
+        <Sidebar utilisateur={utilisateur ? { name: utilisateur.name, email: utilisateur.email } : null} />
       </div>
       {/* Main content */}
       <div className="relative z-10 lg:pl-64">

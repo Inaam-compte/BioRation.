@@ -1,41 +1,40 @@
+import { headers } from 'next/headers'
+import { redirect } from 'next/navigation'
+
 /**
- * No authentication - all users use the default main account
+ * Identité de l'utilisateur.
+ *
+ * - DISABLE_AUTH != "false" (par défaut) : aucune connexion, tout le monde utilise le compte
+ *   principal ci-dessous (comportement historique).
+ * - DISABLE_AUTH = "false" : connexion obligatoire (Better Auth), chaque utilisateur ne voit
+ *   que ses propres données.
  */
 
-// Default user ID that all data will be associated with
+// Compte principal utilisé quand l'authentification est désactivée
 export const DEFAULT_USER_ID = 'main-account-user-id'
 
-/**
- * Get the default user session (no authentication required)
- */
-export const getDefaultUser = () => {
-  return {
-    user: {
-      id: DEFAULT_USER_ID,
-      email: 'main@account.local',
-      name: 'Compte Principal',
-      phone: '+216 00 000 000',
-      exploitantName: 'Exploitation Principale',
-      gouvernorat: 'Tunis',
-      animalCount: 0,
-      emailVerified: false,
-      createdAt: new Date(),
-      updatedAt: new Date(),
-    },
-    session: {
-      id: 'main-session-id',
-      userId: DEFAULT_USER_ID,
-      expiresAt: new Date(Date.now() + 365 * 24 * 60 * 60 * 1000), // 1 year
-      token: 'main-token',
-      createdAt: new Date(),
-      updatedAt: new Date(),
-    }
+export const isAuthEnabled = () => process.env.DISABLE_AUTH === 'false'
+
+export type SessionUtilisateur = { id: string; name: string; email: string }
+
+/** Utilisateur connecté, ou null (toujours le compte principal si l'authentification est désactivée). */
+export async function getSessionUser(): Promise<SessionUtilisateur | null> {
+  if (!isAuthEnabled()) {
+    return { id: DEFAULT_USER_ID, name: 'Compte Principal', email: 'main@account.local' }
   }
+  const { auth } = await import('@/lib/auth')
+  const session = await auth.api.getSession({ headers: await headers() })
+  if (!session?.user) return null
+  return { id: session.user.id, name: session.user.name, email: session.user.email }
 }
 
 /**
- * Always returns the default user
+ * Identifiant de l'utilisateur connecté. Sans session valide, redirige vers la page de
+ * connexion (pages serveur) ; dans une route API, la requête est déjà refusée en 401 par
+ * le middleware quand il n'y a aucun cookie de session.
  */
-export const getCurrentUser = () => {
-  return getDefaultUser()
+export async function requireUserId(): Promise<string> {
+  const user = await getSessionUser()
+  if (!user) redirect('/sign-in')
+  return user.id
 }

@@ -1,5 +1,5 @@
 import { prisma } from '@/lib/prisma'
-import { DEFAULT_USER_ID } from '@/lib/auth-utils'
+import { requireUserId } from '@/lib/auth-utils'
 import AlimentsClient from '@/components/aliments/AlimentsClient'
 
 // Ne jamais pré-rendre statiquement : les aliments ajoutés/modifiés doivent
@@ -26,7 +26,7 @@ export default async function AlimentsPage({
 }: {
   searchParams: Promise<{ action?: string }>
 }) {
-  const userId = DEFAULT_USER_ID
+  const userId = await requireUserId()
   const { action } = await searchParams
 
   // Fetch only the stable fields required by the aliments list. This keeps the

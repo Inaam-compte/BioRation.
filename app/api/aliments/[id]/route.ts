@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { prisma } from '@/lib/prisma'
-import { DEFAULT_USER_ID } from '@/lib/auth-utils'
+import { requireUserId } from '@/lib/auth-utils'
 import { z } from 'zod'
 
 // Validation schema for aliment update
@@ -53,7 +53,7 @@ export async function GET(
   { params }: { params: Promise<{ id: string }> }
 ) {
   try {
-    const userId = DEFAULT_USER_ID
+    const userId = await requireUserId()
     const { id } = await params
 
     const aliment = await prisma.aliment.findFirst({
@@ -85,7 +85,7 @@ export async function PUT(
   { params }: { params: Promise<{ id: string }> }
 ) {
   try {
-    const userId = DEFAULT_USER_ID
+    const userId = await requireUserId()
     const { id } = await params
 
     // Check if aliment exists and user has permission to edit
@@ -151,7 +151,7 @@ export async function DELETE(
   { params }: { params: Promise<{ id: string }> }
 ) {
   try {
-    const userId = DEFAULT_USER_ID
+    const userId = await requireUserId()
     const { id } = await params
 
     // Check if aliment exists and user has permission to delete

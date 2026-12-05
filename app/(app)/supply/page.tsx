@@ -2,14 +2,14 @@ import { Button } from "@/components/ui/button"
 import Link from 'next/link'
 import { ArrowLeft, BarChart3, Plus } from 'lucide-react'
 import { prisma } from '@/lib/prisma'
-import { DEFAULT_USER_ID } from '@/lib/auth-utils'
+import { requireUserId } from '@/lib/auth-utils'
 import SupplyClient from '@/components/supply/SupplyClient'
 
 // Ne jamais pré-rendre statiquement : stocks/fournisseurs changent en continu.
 export const dynamic = 'force-dynamic'
 
 export default async function SupplyPage() {
-  const userId = DEFAULT_USER_ID
+  const userId = await requireUserId()
 
   // Fetch user's animals, stocks, suppliers, and available aliments
   const [userAnimals, stocks, suppliers, aliments] = await Promise.all([
