@@ -14,6 +14,7 @@ import { AddAlimentModal, IncorporationLimitModal } from './index'
 import AlimentsGrossiersTables from './AlimentsGrossiersTables'
 import MatieresPremieresTables from './MatieresPremieresTables'
 import SousProduitsTables from './SousProduitsTables'
+import CulturesFourrageresTables from './CulturesFourrageresTables'
 
 interface Aliment {
   id: string
@@ -67,17 +68,20 @@ const NUTRITION_DISPLAY_FIELDS = [
   { key: 'ca_g_per_kg_brut', label: 'Ca', unit: ' g/kg' },
 ] as const
 
+// Catégorie affichée avec un tableau de référence (pas besoin de lignes en base)
+const CULTURES_FOURRAGERES = 'Cultures fourragères'
+
 const normalizeCategory = (category: string) =>
   ['Concentré', 'Matières premières'].includes(category) ? 'Aliments concentrés'
     : ['Fourrage grossier', 'Fourrages grossiers'].includes(category) ? 'Aliments grossiers'
       : category
 
 const hideCategoryImages = (category: string) =>
-  ['Verdure', 'Compléments', 'Aliments grossiers', 'Aliments concentrés', 'Sous-produits'].includes(normalizeCategory(category))
+  ['Verdure', 'Compléments', 'Aliments grossiers', 'Aliments concentrés', 'Sous-produits', CULTURES_FOURRAGERES].includes(normalizeCategory(category))
 
 const HIDDEN_CATEGORIES = new Set(['Verdure'])
 
-const CATEGORY_ORDER = ['Aliments grossiers', 'Aliments concentrés', 'Sous-produits', 'Compléments']
+const CATEGORY_ORDER = [CULTURES_FOURRAGERES, 'Aliments grossiers', 'Aliments concentrés', 'Sous-produits', 'Compléments']
 
 const getCategoryOrder = (category: string) => {
   const index = CATEGORY_ORDER.indexOf(normalizeCategory(category))
@@ -88,6 +92,8 @@ const getCategoryLabel = (category: string) => {
   const normalizedCategory = normalizeCategory(category)
 
   switch (normalizedCategory) {
+    case CULTURES_FOURRAGERES:
+      return 'زراعات علفية - Cultures fourragères'
     case 'Aliments grossiers':
       return 'اعلاف خشنة - Aliments grossiers'
     case 'Aliments concentrés':
@@ -324,8 +330,9 @@ export default function AlimentsClient({
                 onChange={(e) => setSelectedCategory(e.target.value)}
                 className="w-full max-w-md rounded-md border-2 border-emerald-800 py-4 pl-5 pr-10 text-lg font-bold focus:border-emerald-900 focus:outline-none focus:ring-2 focus:ring-emerald-700"
               >
-                <option value="all">حسب الفئة - Par catégorie</option>
-                {categories
+                {/* Texte d'invite affiché quand rien n'est choisi, masqué dans la liste ouverte */}
+                <option value="" disabled hidden>حسب الفئة - Par catégorie</option>
+                {(categories.includes(CULTURES_FOURRAGERES) ? categories : [...categories, CULTURES_FOURRAGERES])
                   .filter(category => !HIDDEN_CATEGORIES.has(normalizeCategory(category)))
                   .sort((a, b) => {
                     const orderDiff = getCategoryOrder(a) - getCategoryOrder(b)
@@ -382,7 +389,9 @@ export default function AlimentsClient({
                   </div>
                 </div>
               )}
-              {normalizeCategory(category) === 'Aliments concentrés' ? (
+              {normalizeCategory(category) === CULTURES_FOURRAGERES ? (
+                <CulturesFourrageresTables />
+              ) : normalizeCategory(category) === 'Aliments concentrés' ? (
                 <MatieresPremieresTables />
               ) : normalizeCategory(category) === 'Sous-produits' ? (
                 <SousProduitsTables />
