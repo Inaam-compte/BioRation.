@@ -1,6 +1,6 @@
 "use client"
 
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import Link from 'next/link'
 import { ArrowLeft, ChevronDown, ArrowRight } from 'lucide-react'
 import { Button } from '@/components/ui/button'
@@ -11,6 +11,7 @@ import { RationOptimizer } from '@/components/rationing/RationOptimizer'
 import { DairyCowNeeds, BeefBullNeeds, SheepNeeds } from '@/lib/inra-calculations'
 import { AlimentDispo } from '@/lib/ration-optimizer'
 import { alimentsDeReference } from '@/components/rationing/alimentsReference'
+import { useValeursAliments } from '@/components/rationing/useValeursAliments'
 
 interface Aliment {
   id: string
@@ -128,7 +129,8 @@ export function NewRationINRAClient({ categories, aliments }: NewRationINRAClien
   const [stage, setStage] = useState<StageType>('selection')
   const [selectedCategory, setSelectedCategory] = useState<CategoryData | null>(null)
   const [besoins, setBesoins] = useState<DairyCowNeeds | BeefBullNeeds | SheepNeeds | null>(null)
-  const [alimentsDispo, setAlimentsDispo] = useState<AlimentDispo[]>(() => {
+  const { valeurs, enregistrer, reinitialiser } = useValeursAliments()
+  const [alimentsBase] = useState<AlimentDispo[]>(() => {
     const base: AlimentDispo[] = aliments && aliments.length > 0 ? aliments.map(a => ({
       id: a.id,
       nom: a.nom,
@@ -148,6 +150,36 @@ export function NewRationINRAClient({ categories, aliments }: NewRationINRAClien
     // nutritionnelles : affichés mais non sélectionnables
     return [...base, ...alimentsDeReference(base)]
   })
+
+  // Les valeurs saisies par l'utilisateur (stockées dans son navigateur) complètent les
+  // aliments de référence : ils deviennent alors sélectionnables et entrent dans le calcul.
+  const alimentsDispo = useMemo<AlimentDispo[]>(
+    () => alimentsBase.map((a) => {
+      const v = a.valeursManquantes ? valeurs[a.id] : undefined
+      if (!v) return a
+      return {
+        ...a,
+        ms_percentage: v.ms,
+        ufl_par_kg_ms: v.ufl,
+        pdie_par_kg_ms: v.pdie,
+        pdin_par_kg_ms: v.pdin,
+        calcium_par_kg_ms: v.ca,
+        phosphore_par_kg_ms: v.p,
+        biologique: v.bio,
+        valeursManquantes: false,
+        valeursSaisies: true,
+        msAffichage: undefined,
+      }
+    }),
+    [alimentsBase, valeurs]
+  )
+
+  // Valeurs d'origine (avant saisie) : sert à pré-remplir la MS du formulaire
+  const msParDefaut = useMemo(() => {
+    const map: Record<string, string | undefined> = {}
+    for (const a of alimentsBase) map[a.id] = a.msAffichage
+    return map
+  }, [alimentsBase])
 
   const handleCategorySelect = (category: CategoryData) => {
     setSelectedCategory(category)
@@ -267,6 +299,9 @@ export function NewRationINRAClient({ categories, aliments }: NewRationINRAClien
               animalType={selectedCategory.type}
               besoins={besoins}
               aliments={alimentsDispo}
+              msParDefaut={msParDefaut}
+              onSaveValeurs={enregistrer}
+              onResetValeurs={reinitialiser}
             />
 
             <div className="flex gap-4">

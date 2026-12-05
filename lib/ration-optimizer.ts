@@ -25,6 +25,9 @@ export interface AlimentDispo {
   // MS (%) telle que donnée par le tableau de référence (texte : une ou plusieurs
   // valeurs, ex. « 21,22 / 92,82 »). Affichage seulement, jamais utilisé en calcul.
   msAffichage?: string
+  // Aliment de référence dont l'utilisateur a saisi lui-même les valeurs (stockées dans
+  // son navigateur) : utilisable dans le calcul, modifiable et réinitialisable.
+  valeursSaisies?: boolean
   especesCompatibles?: Espece[] // si absent: compatible avec toutes les espèces
 }
 
