@@ -351,6 +351,17 @@ export const groups: CultureGroup[] = [
   },
 ]
 
+// Mêmes tableaux que « Aliments grossiers » (titres, colonnes, lignes), mais
+// sans les valeurs : les cases s'affichent vides, prêtes à être remplies.
+const withoutValues = (tables: typeof fourragesVerts) =>
+  tables.map((table) => ({
+    ...table,
+    rows: table.rows.map((row) => ({ ...row, values: row.values.map(() => '') })),
+  }))
+
+const fourragesVertsVides = withoutValues(fourragesVerts)
+const fourragesSecsVides = withoutValues(fourragesSecs)
+
 function CultureTable({ group }: { group: CultureGroup }) {
   return (
     <div className="overflow-hidden rounded-lg border border-emerald-200 bg-white shadow-sm">
@@ -411,13 +422,13 @@ export default function CulturesFourrageresTables() {
       </div>
 
       <Section title="Fourrages verts (أعلاف خضراء)">
-        {fourragesVerts.map((table) => (
+        {fourragesVertsVides.map((table) => (
           <DataTable key={table.title} {...table} />
         ))}
       </Section>
 
       <Section title="Fourrages secs (أعلاف جافة)">
-        {fourragesSecs.map((table) => (
+        {fourragesSecsVides.map((table) => (
           <DataTable key={table.title} {...table} />
         ))}
       </Section>
