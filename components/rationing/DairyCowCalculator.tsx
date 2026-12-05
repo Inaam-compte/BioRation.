@@ -12,22 +12,24 @@ interface Props {
 }
 
 export function DairyCowCalculator({ onCalculated }: Props) {
-  const [pv, setPv] = useState<number>(600)
-  const [production, setProduction] = useState<number>(20)
-  const [taux, setTaux] = useState<number>(3.8)
-  const [stadeGest, setStadeGest] = useState<number>(0)
+  // Champs vides au départ : l'utilisateur saisit ses propres valeurs
+  const [pv, setPv] = useState<string>('')
+  const [production, setProduction] = useState<string>('')
+  const [taux, setTaux] = useState<string>('')
+  const [stadeGest, setStadeGest] = useState<string>('')
   const [primipare, setPrimipare] = useState<boolean>(false)
-  const [stageLact, setStageLact] = useState<'debut' | 'milieu' | 'fin'>('milieu')
+  const [stageLact, setStageLact] = useState<'' | 'debut' | 'milieu' | 'fin'>('')
 
   const handleSubmit = (e?: React.FormEvent) => {
     e?.preventDefault()
     const needs = calculateDairyCowNeeds({
-      pv,
-      productionLait: production,
-      tauxButyreux: taux,
-      stadeGestation: stadeGest,
+      pv: Number(pv),
+      productionLait: Number(production),
+      tauxButyreux: Number(taux),
+      stadeGestation: Number(stadeGest),
       primipare,
-      stageLactation: stageLact
+      // Les menus sont obligatoires : ici stageLact n'est jamais vide
+      stageLactation: stageLact as 'debut' | 'milieu' | 'fin'
     })
 
     if (onCalculated) onCalculated(needs)
@@ -44,22 +46,23 @@ export function DairyCowCalculator({ onCalculated }: Props) {
         <form onSubmit={handleSubmit} className="grid grid-cols-1 md:grid-cols-3 gap-4">
           <div>
             <Label>Poids vif (kg)</Label>
-            <Input type="number" value={pv} onChange={(e) => setPv(Number(e.target.value))} />
+            <Input type="number" min="0" required value={pv} onChange={(e) => setPv(e.target.value)} />
           </div>
 
           <div>
             <Label>Production de lait (kg/jour)</Label>
-            <Input type="number" value={production} onChange={(e) => setProduction(Number(e.target.value))} />
+            <Input type="number" min="0" required value={production} onChange={(e) => setProduction(e.target.value)} />
           </div>
 
           <div>
             <Label>Taux butyreux (%)</Label>
-            <Input type="number" value={taux} step="0.1" onChange={(e) => setTaux(Number(e.target.value))} />
+            <Input type="number" min="0" required value={taux} step="0.1" onChange={(e) => setTaux(e.target.value)} />
           </div>
 
           <div>
             <Label>Stade de lactation</Label>
-            <select className="w-full rounded-md border p-2" value={stageLact} onChange={(e) => setStageLact(e.target.value as any)}>
+            <select className="w-full rounded-md border p-2" required value={stageLact} onChange={(e) => setStageLact(e.target.value as '' | 'debut' | 'milieu' | 'fin')}>
+              <option value="" disabled>Sélectionner</option>
               <option value="debut">Début</option>
               <option value="milieu">Milieu</option>
               <option value="fin">Fin</option>
@@ -68,7 +71,8 @@ export function DairyCowCalculator({ onCalculated }: Props) {
 
           <div>
             <Label>Stade de gestation (mois)</Label>
-            <select className="w-full rounded-md border p-2" value={stadeGest} onChange={(e) => setStadeGest(Number(e.target.value))}>
+            <select className="w-full rounded-md border p-2" required value={stadeGest} onChange={(e) => setStadeGest(e.target.value)}>
+              <option value="" disabled>Sélectionner</option>
               <option value={0}>Non gestante</option>
               <option value={6}>Inférieur à 7 mois de gestation</option>
               <option value={7}>7 mois</option>
