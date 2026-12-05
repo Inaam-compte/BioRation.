@@ -56,7 +56,7 @@ function DataTable({ title, columns, rows }: TableGroup) {
   )
 }
 
-const tables: TableGroup[] = [
+export const tables: TableGroup[] = [
   {
     title: 'Pulpes et enveloppes de figue de barbarie (لب وقشور التين الشوكي)',
     columns: ['Valeur'],

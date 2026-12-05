@@ -15,6 +15,13 @@ import AlimentsGrossiersTables from './AlimentsGrossiersTables'
 import MatieresPremieresTables from './MatieresPremieresTables'
 import SousProduitsTables from './SousProduitsTables'
 import CulturesFourrageresTables from './CulturesFourrageresTables'
+import AlimentsParNom from './AlimentsParNom'
+import {
+  CULTURES_FOURRAGERES,
+  STATIC_TABLE_CATEGORIES,
+  buildNameEntries,
+  type NameMode,
+} from './alimentIndex'
 
 interface Aliment {
   id: string
@@ -68,9 +75,6 @@ const NUTRITION_DISPLAY_FIELDS = [
   { key: 'ca_g_per_kg_brut', label: 'Ca', unit: ' g/kg' },
 ] as const
 
-// Catégorie affichée avec un tableau de référence (pas besoin de lignes en base)
-const CULTURES_FOURRAGERES = 'Cultures fourragères'
-
 const normalizeCategory = (category: string) =>
   ['Concentré', 'Matières premières'].includes(category) ? 'Aliments concentrés'
     : ['Fourrage grossier', 'Fourrages grossiers'].includes(category) ? 'Aliments grossiers'
@@ -122,7 +126,7 @@ export default function AlimentsClient({
 }: AlimentsClientProps) {
   const [aliments, setAliments] = useState(initialAliments)
   const [selectedCategory, setSelectedCategory] = useState<string>(initialMode === 'category' ? '' : 'all')
-  const [nameSort, setNameSort] = useState<'default' | 'asc' | 'desc'>('default')
+  const [nameSort, setNameSort] = useState<'default' | NameMode>('default')
   const [showAddModal, setShowAddModal] = useState(false)
   const [showIncorporationModal, setShowIncorporationModal] = useState(false)
   const [editingAliment, setEditingAliment] = useState<Aliment | null>(null)
@@ -146,16 +150,6 @@ export default function AlimentsClient({
       Object.entries(filtered).filter(([category]) => !HIDDEN_CATEGORIES.has(normalizeCategory(category)))
     )
 
-    Object.keys(filtered).forEach(category => {
-      if (nameSort === 'default') return
-
-      filtered[category].sort((a, b) => (
-        nameSort === 'asc'
-          ? a.name_fr.localeCompare(b.name_fr)
-          : b.name_fr.localeCompare(a.name_fr)
-      ))
-    })
-
     return Object.fromEntries(
       Object.entries(filtered).sort(([categoryA], [categoryB]) => {
         const orderDiff = getCategoryOrder(categoryA) - getCategoryOrder(categoryB)
@@ -163,7 +157,21 @@ export default function AlimentsClient({
         return normalizeCategory(categoryA).localeCompare(normalizeCategory(categoryB))
       })
     )
-  }, [aliments, selectedCategory, nameSort])
+  }, [aliments, selectedCategory])
+
+  // Index par nom : tableaux de référence + aliments de la base affichés en cartes
+  const nameEntries = React.useMemo(() => {
+    const fromDatabase = Object.entries(aliments)
+      .map(([category, list]) => ({ category: normalizeCategory(category), list }))
+      .filter(({ category }) => !HIDDEN_CATEGORIES.has(category) && !STATIC_TABLE_CATEGORIES.has(category))
+      .flatMap(({ category, list }) =>
+        list.map((aliment) => ({ fr: aliment.name_fr, ar: aliment.name_ar, category })),
+      )
+
+    const entries = buildNameEntries(fromDatabase)
+    const wanted = selectedCategory && selectedCategory !== 'all' ? normalizeCategory(selectedCategory) : ''
+    return wanted ? entries.filter((entry) => entry.categories.includes(wanted)) : entries
+  }, [aliments, selectedCategory])
 
   const totalAliments = Object.values(aliments).reduce((sum, categoryAliments) => sum + categoryAliments.length, 0)
   const customAliments = Object.values(aliments).reduce((sum, categoryAliments) => 
@@ -349,12 +357,12 @@ export default function AlimentsClient({
               <MagnifyingGlassIcon className="h-5 w-5 shrink-0 text-gray-400" />
               <select
                 value={nameSort}
-                onChange={(e) => setNameSort(e.target.value as 'default' | 'asc' | 'desc')}
+                onChange={(e) => setNameSort(e.target.value as 'default' | NameMode)}
                 className="w-full max-w-md rounded-md border-2 border-emerald-800 py-4 pl-5 pr-10 text-lg font-bold focus:border-emerald-900 focus:outline-none focus:ring-2 focus:ring-emerald-700"
               >
                 <option value="default">حسب الإسم - Par nom</option>
-                <option value="asc">Nom A-Z</option>
-                <option value="desc">أ - ي</option>
+                <option value="fr">A - Z (Français)</option>
+                <option value="ar">أ - ي (العربية)</option>
               </select>
             </div>
           </div>
@@ -362,7 +370,9 @@ export default function AlimentsClient({
       </div>
 
       {/* Aliments Display (when category selected) */}
-      {(initialMode === 'category' || selectedCategory !== '') ? (
+      {nameSort !== 'default' ? (
+        <AlimentsParNom entries={nameEntries} mode={nameSort} categoryLabel={getCategoryLabel} />
+      ) : (initialMode === 'category' || selectedCategory !== '') ? (
         <div className="space-y-8">
           {Object.entries(filteredAliments).map(([category, categoryAliments], index) => (
             <div key={category}>

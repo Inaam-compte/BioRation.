@@ -24,7 +24,7 @@ type CultureGroup = {
 // (contexte méditerranéen / Tunisie). Informations agronomiques qualitatives :
 // les valeurs nutritionnelles chiffrées doivent provenir d'analyses (labo INAT,
 // tables INRA) et ne sont donc volontairement pas renseignées ici.
-const groups: CultureGroup[] = [
+export const groups: CultureGroup[] = [
   {
     title: 'Légumineuses fourragères',
     ar: 'البقوليات العلفية',
