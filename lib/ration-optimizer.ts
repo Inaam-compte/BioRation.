@@ -19,6 +19,9 @@ export interface AlimentDispo {
   phosphore_par_kg_ms: number
   biologique: boolean
   prix_par_kg?: number // coût par kg de matière brute
+  // Aliment de référence (page Aliments) dont l'UFL, le PDI, le calcium ou le phosphore
+  // ne sont pas encore renseignés : affiché dans le sélecteur mais exclu du calcul.
+  valeursManquantes?: boolean
   especesCompatibles?: Espece[] // si absent: compatible avec toutes les espèces
 }
 

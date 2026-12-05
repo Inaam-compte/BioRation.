@@ -31,11 +31,11 @@ export type LetterGroup = { letter: string; entries: NameEntry[] }
 
 const stripAccents = (value: string) => value.normalize('NFD').replace(/[̀-ͯ]/g, '')
 
-const frKey = (value: string) =>
+export const frKey = (value: string) =>
   stripAccents(value).toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim()
 
 // Les titres des tableaux ont la forme « Nom français (الاسم العربي) »
-const parseTitle = (title: string) => {
+export const parseTitle = (title: string) => {
   const match = title.match(/^(.*?)\s*\(([^)]*)\)\s*$/)
   return match
     ? { fr: match[1].trim(), ar: match[2].trim() }
