@@ -42,11 +42,18 @@ export function RationOptimizer({ animalType, besoins, aliments }: RationOptimiz
   const besoinPDI = besoins.pdiTotal
   const capaciteIngestion = besoins.capaciteIngestion
 
+  // Les aliments sans valeurs nutritionnelles (UFL, PDI, Ca, P) restent visibles dans le
+  // sélecteur mais ne sont jamais utilisés dans le calcul ni proposés en correction.
+  const alimentsCalculables = useMemo(
+    () => aliments.filter(a => !a.valeursManquantes),
+    [aliments]
+  )
+
   const saisies = useMemo(
-    () => aliments
+    () => alimentsCalculables
       .filter(a => (quantites[a.id] ?? 0) > 0)
       .map(a => ({ aliment: a, quantiteBrute: quantites[a.id] })),
-    [aliments, quantites]
+    [alimentsCalculables, quantites]
   )
 
   const rationActuelle = useMemo(
@@ -56,8 +63,8 @@ export function RationOptimizer({ animalType, besoins, aliments }: RationOptimiz
 
   const correction = useMemo(() => {
     if (!rationActuelle || rationActuelle.statut === 'vert') return null
-    return proposerCorrection(animalType, rationActuelle, besoinEnergie, besoinPDI, capaciteIngestion, aliments)
-  }, [rationActuelle, animalType, besoinEnergie, besoinPDI, capaciteIngestion, aliments])
+    return proposerCorrection(animalType, rationActuelle, besoinEnergie, besoinPDI, capaciteIngestion, alimentsCalculables)
+  }, [rationActuelle, animalType, besoinEnergie, besoinPDI, capaciteIngestion, alimentsCalculables])
 
   return (
     <div className="grid gap-6 lg:grid-cols-3">

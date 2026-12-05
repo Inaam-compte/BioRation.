@@ -49,12 +49,18 @@ export function FeedSelector({ aliments, quantites, onQuantiteChange }: Props) {
   }, [aliments])
 
   const renderRow = (a: AlimentDispo) => {
-    const active = cochés.has(a.id)
+    // Aliment de référence sans UFL / PDI / Ca / P : visible mais jamais utilisable
+    const incomplet = a.valeursManquantes === true
+    const active = !incomplet && cochés.has(a.id)
     return (
-      <div key={a.id} className="flex items-center gap-2 border p-2 rounded bg-white">
+      <div
+        key={a.id}
+        className={`flex items-center gap-2 border p-2 rounded ${incomplet ? 'bg-gray-50 opacity-75' : 'bg-white'}`}
+      >
         <input
           type="checkbox"
           checked={active}
+          disabled={incomplet}
           onChange={(e) => toggle(a.id, e.target.checked)}
         />
         <div className="flex-1 text-sm">
@@ -62,7 +68,16 @@ export function FeedSelector({ aliments, quantites, onQuantiteChange }: Props) {
             {a.nom}
             {a.biologique && <span className="text-xs text-green-600 font-normal">bio</span>}
           </div>
-          <div className="text-xs text-gray-500">MS {a.ms_percentage}%</div>
+          {incomplet ? (
+            <>
+              <div className="text-xs text-gray-500">
+                {a.msAffichage ? `MS ${a.msAffichage}%` : 'MS à renseigner'}
+              </div>
+              <div className="text-xs text-amber-700">Données insuffisantes pour le calcul</div>
+            </>
+          ) : (
+            <div className="text-xs text-gray-500">MS {a.ms_percentage}%</div>
+          )}
         </div>
         <Input
           type="number"
@@ -87,7 +102,7 @@ export function FeedSelector({ aliments, quantites, onQuantiteChange }: Props) {
       <div className="space-y-4">
         {grouped.map((group) => {
           const meta = GROUP_LABELS[group.key] ?? { title: group.key, emoji: '📦', hint: '' }
-          const selectedInGroup = group.items.filter((a) => cochés.has(a.id)).length
+          const selectedInGroup = group.items.filter((a) => !a.valeursManquantes && cochés.has(a.id)).length
           return (
             <div key={group.key} className="space-y-2">
               <div className="flex items-center justify-between rounded-md bg-gray-100 px-2 py-1.5">

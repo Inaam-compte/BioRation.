@@ -127,8 +127,11 @@ export function calculateDairyCowNeeds(input: Omit<DairyCowNeeds, 'uflEntretien'
   const calcium = pv * 0.008 + productionLait * 0.5
   const phosphore = pv * 0.005 + productionLait * 0.35
 
-  // EAU: 4-5 L par kg lait + besoins entretien
-  const eauRecommandee = productionLait * 4.5 + pv * 0.05
+  // EAU: consommation totale de 3 à 5 fois la quantité de lait (bibliographie);
+  // on retient le milieu de la fourchette (× 4). Le terme d'entretien (0,05 L/kg PV)
+  // n'est pas ajouté en plus (il serait compté deux fois), il sert seulement de
+  // plancher quand la production de lait est nulle ou très faible.
+  const eauRecommandee = Math.max(productionLait * 4, pv * 0.05)
 
   return {
     pv,

@@ -58,7 +58,7 @@ function DataTable({ title, subtitle, columns, rows }: TableGroup) {
   )
 }
 
-const graminees: TableGroup[] = [
+export const graminees: TableGroup[] = [
   {
     title: 'Avoine (شوفان)',
     columns: ['Valeur'],
@@ -171,7 +171,7 @@ const graminees: TableGroup[] = [
   },
 ]
 
-const legumineuses: TableGroup[] = [
+export const legumineuses: TableGroup[] = [
   {
     title: 'Fève (فول)',
     columns: ['Valeur'],
@@ -210,7 +210,7 @@ const legumineuses: TableGroup[] = [
   },
 ]
 
-const autresGrains: TableGroup[] = [
+export const autresGrains: TableGroup[] = [
   {
     title: 'Lin (الكتان)',
     columns: ['Valeur'],

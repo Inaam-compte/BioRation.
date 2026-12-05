@@ -10,6 +10,7 @@ import { BesoinsCalculator } from '@/components/rationing/BesoinsCalculator'
 import { RationOptimizer } from '@/components/rationing/RationOptimizer'
 import { DairyCowNeeds, BeefBullNeeds, SheepNeeds } from '@/lib/inra-calculations'
 import { AlimentDispo } from '@/lib/ration-optimizer'
+import { alimentsDeReference } from '@/components/rationing/alimentsReference'
 
 interface Aliment {
   id: string
@@ -127,8 +128,8 @@ export function NewRationINRAClient({ categories, aliments }: NewRationINRAClien
   const [stage, setStage] = useState<StageType>('selection')
   const [selectedCategory, setSelectedCategory] = useState<CategoryData | null>(null)
   const [besoins, setBesoins] = useState<DairyCowNeeds | BeefBullNeeds | SheepNeeds | null>(null)
-  const [alimentsDispo, setAlimentsDispo] = useState<AlimentDispo[]>(() => (
-    aliments && aliments.length > 0 ? aliments.map(a => ({
+  const [alimentsDispo, setAlimentsDispo] = useState<AlimentDispo[]>(() => {
+    const base: AlimentDispo[] = aliments && aliments.length > 0 ? aliments.map(a => ({
       id: a.id,
       nom: a.nom,
       categorie: a.categorie,
@@ -142,7 +143,11 @@ export function NewRationINRAClient({ categories, aliments }: NewRationINRAClien
       // Toujours fail-closed : un aliment n'est bio que si explicitement marqué comme tel en base.
       biologique: (a as any).biologique ?? false
     })) : alimentsParDefaut
-  ))
+
+    // + aliments de la page Aliments (tableaux, cultures fourragères), sans valeurs
+    // nutritionnelles : affichés mais non sélectionnables
+    return [...base, ...alimentsDeReference(base)]
+  })
 
   const handleCategorySelect = (category: CategoryData) => {
     setSelectedCategory(category)
