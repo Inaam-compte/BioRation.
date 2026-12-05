@@ -13,10 +13,11 @@ type Methode = 'motdepasse' | 'lien'
 interface Props {
   mode: Mode
   google: boolean
+  lienEmail: boolean
   redirection: string
 }
 
-export function AuthForm({ mode, google, redirection }: Props) {
+export function AuthForm({ mode, google, lienEmail, redirection }: Props) {
   const inscription = mode === 'sign-up'
   const [methode, setMethode] = useState<Methode>('motdepasse')
   const [prenom, setPrenom] = useState('')
@@ -52,7 +53,8 @@ export function AuthForm({ mode, google, redirection }: Props) {
           callbackURL: redirection,
         })
         if (error) setErreur(traduire(error.code, error.message))
-        else setEnvoye(`Compte créé. Un e-mail de confirmation vient d'être envoyé à ${email} : cliquez sur le lien pour activer votre compte.`)
+        else if (lienEmail) setEnvoye(`Compte créé. Un e-mail de confirmation vient d'être envoyé à ${email} : cliquez sur le lien pour activer votre compte.`)
+        else window.location.assign(redirection) // sans envoi d'e-mails : connecté directement
       } else {
         const { error } = await authClient.signIn.email({ email, password: motDePasse, callbackURL: redirection })
         if (error) setErreur(traduire(error.code, error.message))
@@ -94,18 +96,21 @@ export function AuthForm({ mode, google, redirection }: Props) {
         </>
       )}
 
-      <div className={`${google ? '' : 'mt-5'} mb-4 grid grid-cols-2 gap-1 rounded-lg bg-gray-100 p-1 text-sm`}>
-        {([['motdepasse', 'Mot de passe'], ['lien', 'Lien par e-mail']] as const).map(([cle, libelle]) => (
-          <button
-            key={cle}
-            type="button"
-            onClick={() => { setMethode(cle); setErreur(''); setEnvoye('') }}
-            className={`rounded-md py-1.5 font-medium ${methode === cle ? 'bg-white text-green-800 shadow-sm' : 'text-gray-600'}`}
-          >
-            {libelle}
-          </button>
-        ))}
-      </div>
+      {lienEmail && (
+        <div className={`${google ? '' : 'mt-5'} mb-4 grid grid-cols-2 gap-1 rounded-lg bg-gray-100 p-1 text-sm`}>
+          {([['motdepasse', 'Mot de passe'], ['lien', 'Lien par e-mail']] as const).map(([cle, libelle]) => (
+            <button
+              key={cle}
+              type="button"
+              onClick={() => { setMethode(cle); setErreur(''); setEnvoye('') }}
+              className={`rounded-md py-1.5 font-medium ${methode === cle ? 'bg-white text-green-800 shadow-sm' : 'text-gray-600'}`}
+            >
+              {libelle}
+            </button>
+          ))}
+        </div>
+      )}
+      {!lienEmail && !google && <div className="mt-5" />}
 
       <form onSubmit={soumettre} className="space-y-3">
         {besoinNom && (

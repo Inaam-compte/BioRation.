@@ -16,9 +16,12 @@ export async function pageAuth(mode: 'sign-in' | 'sign-up', searchParams: Promis
 
   const google = !!(process.env.GOOGLE_CLIENT_ID && process.env.GOOGLE_CLIENT_SECRET)
 
+  // Le lien par e-mail n'a de sens que si l'envoi d'e-mails est configuré
+  const lienEmail = !!process.env.RESEND_API_KEY
+
   return (
     <div className="flex min-h-screen items-center justify-center bg-gradient-to-br from-green-50 via-white to-green-50 p-4">
-      <AuthForm mode={mode} google={google} redirection={redirection} />
+      <AuthForm mode={mode} google={google} lienEmail={lienEmail} redirection={redirection} />
     </div>
   )
 }

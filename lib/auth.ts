@@ -15,6 +15,11 @@ import { modeleEmail, sendEmail } from '@/lib/email'
  */
 const googleActif = !!(process.env.GOOGLE_CLIENT_ID && process.env.GOOGLE_CLIENT_SECRET)
 
+// Les e-mails (confirmation, lien magique) ne sont exigés que si un service d'envoi est
+// configuré. Sans RESEND_API_KEY, l'inscription est immédiate (nom, prénom, e-mail, mot de
+// passe) mais l'adresse n'est pas vérifiée ; avec la clé, la confirmation devient obligatoire.
+export const emailActif = !!process.env.RESEND_API_KEY
+
 export const auth = betterAuth({
   database: prismaAdapter(prisma, { provider: 'postgresql' }),
   secret: process.env.BETTER_AUTH_SECRET,
@@ -22,11 +27,11 @@ export const auth = betterAuth({
   emailAndPassword: {
     enabled: true,
     minPasswordLength: 8,
-    requireEmailVerification: true,
+    requireEmailVerification: emailActif,
   },
   emailVerification: {
-    sendOnSignUp: true,
-    sendOnSignIn: true,
+    sendOnSignUp: emailActif,
+    sendOnSignIn: emailActif,
     autoSignInAfterVerification: true,
     sendVerificationEmail: async ({ user, url }) => {
       const m = modeleEmail(
