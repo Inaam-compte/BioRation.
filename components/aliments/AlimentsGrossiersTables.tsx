@@ -147,6 +147,7 @@ export const fourragesSecs: TableGroup[] = [
     title: 'Foin d\'avoine (الڨرط)',
     columns: ['Valeur 1', 'Valeur 2', 'Valeur 3'],
     rows: [
+      { label: 'Aliment', values: ['Foin d\'avoine', 'Foin', 'Foin'], emphasis: true },
       { label: 'MS (%)', values: ['90,68', '92,31', '92,54'] },
       { label: 'MO (% Brut)', values: ['92,78', '95,27', '94,73'] },
       { label: 'MAT (% Brut)', values: ['3,63', '6,10', '3,75'] },

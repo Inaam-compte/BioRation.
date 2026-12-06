@@ -351,17 +351,6 @@ export const groups: CultureGroup[] = [
   },
 ]
 
-// Mêmes tableaux que « Aliments grossiers » (titres, colonnes, lignes), mais
-// sans les valeurs : les cases s'affichent vides, prêtes à être remplies.
-const withoutValues = (tables: typeof fourragesVerts) =>
-  tables.map((table) => ({
-    ...table,
-    rows: table.rows.map((row) => ({ ...row, values: row.values.map(() => '') })),
-  }))
-
-const fourragesVertsVides = withoutValues(fourragesVerts)
-const fourragesSecsVides = withoutValues(fourragesSecs)
-
 function CultureTable({ group }: { group: CultureGroup }) {
   return (
     <div className="overflow-hidden rounded-lg border border-emerald-200 bg-white shadow-sm">
@@ -416,19 +405,19 @@ export default function CulturesFourrageresTables() {
           Cultures fourragères utilisables en alimentation animale biologique. En bio, on privilégie
           les rotations, les légumineuses (qui fixent l’azote de l’air), les mélanges
           céréales-protéagineux et des semences biologiques. Les valeurs nutritionnelles chiffrées
-          (UFL, PDI, MAT, NDF…) dépendent du stade de récolte et du sol : renseignez-les à partir
-          d’analyses de laboratoire.
+          (MAT, NDF…) dépendent du stade de récolte et du sol : les tableaux ci-dessous donnent les
+          analyses disponibles, à confirmer par des analyses de laboratoire de vos fourrages.
         </p>
       </div>
 
       <Section title="Fourrages verts (أعلاف خضراء)">
-        {fourragesVertsVides.map((table) => (
+        {fourragesVerts.map((table) => (
           <DataTable key={table.title} {...table} />
         ))}
       </Section>
 
       <Section title="Fourrages secs (أعلاف جافة)">
-        {fourragesSecsVides.map((table) => (
+        {fourragesSecs.map((table) => (
           <DataTable key={table.title} {...table} />
         ))}
       </Section>
