@@ -14,6 +14,7 @@ export async function middleware(request: NextRequest) {
 
   const { pathname } = request.nextUrl
   if (pathname.startsWith('/api/auth')) return NextResponse.next()
+  if (pathname === '/api/recovery/reset') return NextResponse.next()
   if (PAGES_PUBLIQUES.includes(pathname)) return NextResponse.next()
 
   if (!getSessionCookie(request)) {

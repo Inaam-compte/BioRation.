@@ -12,7 +12,10 @@ export async function pageAuth(mode: 'sign-in' | 'sign-up', searchParams: Promis
 
   const { redirect: cible } = await searchParams
   const redirection = cheminSur(cible)
-  if (await getSessionUser()) redirect(redirection)
+  const connecte = !!(await getSessionUser())
+  // Sur la page d'inscription, on ne redirige pas : juste après la création du compte la session
+  // existe déjà et le formulaire doit encore afficher le code de récupération.
+  if (connecte && mode === 'sign-in') redirect(redirection)
 
   const google = !!(process.env.GOOGLE_CLIENT_ID && process.env.GOOGLE_CLIENT_SECRET)
 
@@ -21,7 +24,7 @@ export async function pageAuth(mode: 'sign-in' | 'sign-up', searchParams: Promis
 
   return (
     <div className="flex min-h-screen items-center justify-center bg-gradient-to-br from-green-50 via-white to-green-50 p-4">
-      <AuthForm mode={mode} google={google} lienEmail={lienEmail} redirection={redirection} />
+      <AuthForm mode={mode} google={google} lienEmail={lienEmail} redirection={redirection} dejaConnecte={connecte} />
     </div>
   )
 }

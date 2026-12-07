@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { authClient } from '@/lib/auth-client'
+import { CodeRecuperation } from '@/components/auth/CodeRecuperation'
 
 type Mode = 'sign-in' | 'sign-up'
 type Methode = 'motdepasse' | 'lien'
@@ -15,9 +16,10 @@ interface Props {
   google: boolean
   lienEmail: boolean
   redirection: string
+  dejaConnecte?: boolean
 }
 
-export function AuthForm({ mode, google, lienEmail, redirection }: Props) {
+export function AuthForm({ mode, google, lienEmail, redirection, dejaConnecte }: Props) {
   const inscription = mode === 'sign-up'
   const [methode, setMethode] = useState<Methode>('motdepasse')
   const [prenom, setPrenom] = useState('')
@@ -27,6 +29,7 @@ export function AuthForm({ mode, google, lienEmail, redirection }: Props) {
   const [chargement, setChargement] = useState(false)
   const [erreur, setErreur] = useState('')
   const [envoye, setEnvoye] = useState('')
+  const [codeRecuperation, setCodeRecuperation] = useState('')
 
   const nomComplet = `${prenom.trim()} ${nom.trim()}`.trim()
 
@@ -54,7 +57,13 @@ export function AuthForm({ mode, google, lienEmail, redirection }: Props) {
         })
         if (error) setErreur(traduire(error.code, error.message))
         else if (lienEmail) setEnvoye(`Compte créé. Un e-mail de confirmation vient d'être envoyé à ${email} : cliquez sur le lien pour activer votre compte.`)
-        else window.location.assign(redirection) // sans envoi d'e-mails : connecté directement
+        else {
+          // sans envoi d'e-mails : connecté directement ; on remet d'abord le code de récupération
+          const res = await fetch('/api/recovery/generate', { method: 'POST' }).catch(() => null)
+          const donnees = res && res.ok ? await res.json().catch(() => null) : null
+          if (donnees?.code) setCodeRecuperation(donnees.code)
+          else window.location.assign(redirection)
+        }
       } else {
         const { error } = await authClient.signIn.email({ email, password: motDePasse, callbackURL: redirection })
         if (error) setErreur(traduire(error.code, error.message))
@@ -73,6 +82,27 @@ export function AuthForm({ mode, google, lienEmail, redirection }: Props) {
   }
 
   const besoinNom = inscription // nom et prénom demandés à l'inscription, quelle que soit la méthode
+
+  if (codeRecuperation) {
+    return (
+      <div className="w-full max-w-md rounded-2xl border border-green-100 bg-white p-6 shadow-lg">
+        <h1 className="text-2xl font-bold text-green-800">Compte créé ✓</h1>
+        <p className="mb-4 mt-1 text-sm text-gray-600">Dernière étape avant d&apos;entrer : conservez votre code de récupération.</p>
+        <CodeRecuperation code={codeRecuperation} libelleSuite="Entrer dans l'application" onSuite={() => window.location.assign(redirection)} />
+      </div>
+    )
+  }
+
+  if (dejaConnecte && !chargement) {
+    return (
+      <div className="w-full max-w-md rounded-2xl border border-green-100 bg-white p-6 shadow-lg">
+        <h1 className="text-2xl font-bold text-green-800">Vous êtes déjà connecté</h1>
+        <Button className="mt-4 w-full bg-green-600 hover:bg-green-700" onClick={() => window.location.assign(redirection)}>
+          Entrer dans l&apos;application
+        </Button>
+      </div>
+    )
+  }
 
   return (
     <div className="w-full max-w-md rounded-2xl border border-green-100 bg-white p-6 shadow-lg">
@@ -141,6 +171,11 @@ export function AuthForm({ mode, google, lienEmail, redirection }: Props) {
               onChange={(e) => setMotDePasse(e.target.value)}
               autoComplete={inscription ? 'new-password' : 'current-password'}
             />
+            {!inscription && (
+              <div className="text-right">
+                <Link href="/forgot-password" className="text-sm font-medium text-green-700 underline">Mot de passe oublié ?</Link>
+              </div>
+            )}
           </div>
         )}
 

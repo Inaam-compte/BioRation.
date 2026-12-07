@@ -28,6 +28,17 @@ export const auth = betterAuth({
     enabled: true,
     minPasswordLength: 8,
     requireEmailVerification: emailActif,
+    resetPasswordTokenExpiresIn: 60 * 60,
+    // Lien de réinitialisation par e-mail (sans RESEND_API_KEY : code de récupération, voir lib/recovery.ts)
+    sendResetPassword: async ({ user, url }) => {
+      const m = modeleEmail(
+        'Réinitialisation du mot de passe',
+        `Bonjour ${user.name}, cliquez sur le bouton pour choisir un nouveau mot de passe BioRation. Ce lien est valable 1 heure.`,
+        'Choisir un nouveau mot de passe',
+        url,
+      )
+      await sendEmail(user.email, 'Réinitialisation du mot de passe - BioRation', m.html, m.texte)
+    },
   },
   emailVerification: {
     sendOnSignUp: emailActif,
