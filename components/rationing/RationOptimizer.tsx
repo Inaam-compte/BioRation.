@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from 'react'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
+import { Input } from '@/components/ui/input'
 import { CheckCircle, AlertTriangle, PlusCircle, Zap, Leaf, Gauge, GlassWater } from 'lucide-react'
 import { FeedSelector } from '@/components/rationing/FeedSelector'
 import { NutritionCharts } from '@/components/rationing/NutritionCharts'
@@ -40,7 +41,12 @@ export function RationOptimizer({ animalType, besoins, aliments }: RationOptimiz
 
   const besoinEnergie = getBesoinEnergie(besoins)
   const besoinPDI = besoins.pdiTotal
-  const capaciteIngestion = besoins.capaciteIngestion
+  // Capacité d'ingestion : valeur calculée, modifiable par l'éleveur (champ vide = valeur calculée)
+  const [capaciteSaisie, setCapaciteSaisie] = useState('')
+  const capaciteSaisieNum = parseFloat(capaciteSaisie)
+  const capaciteModifiee = capaciteSaisieNum > 0
+  const capaciteIngestion = capaciteModifiee ? capaciteSaisieNum : besoins.capaciteIngestion
+  const besoinsEffectifs = { ...besoins, capaciteIngestion }
 
   // Les aliments sans valeurs nutritionnelles (UFL, PDI, Ca, P) restent visibles dans le
   // sélecteur mais ne sont jamais utilisés dans le calcul ni proposés en correction.
@@ -97,7 +103,22 @@ export function RationOptimizer({ animalType, besoins, aliments }: RationOptimiz
                 <div className="flex items-center gap-1.5 text-xs text-gray-500 mb-1">
                   <Gauge className="h-3.5 w-3.5 text-purple-600" /> Capacité d'ingestion
                 </div>
-                <div className="text-lg font-bold">{capaciteIngestion.toFixed(1)} <span className="text-xs font-normal text-gray-500">kg MS</span></div>
+                <div className="flex items-center gap-1.5">
+                  <Input
+                    type="number"
+                    min={0}
+                    step={0.1}
+                    value={capaciteSaisie}
+                    onChange={(e) => setCapaciteSaisie(e.target.value)}
+                    placeholder={besoins.capaciteIngestion.toFixed(1)}
+                    aria-label="Capacité d'ingestion (kg MS par jour)"
+                    className="h-8 w-20 px-2 text-base font-bold"
+                  />
+                  <span className="text-xs font-normal text-gray-500">kg MS</span>
+                </div>
+                <div className="mt-1 text-[11px] text-gray-500">
+                  {capaciteModifiee ? `Saisie par vous (calculée : ${besoins.capaciteIngestion.toFixed(1)})` : 'Calculée — modifiable'}
+                </div>
               </div>
               <div className="rounded-lg border border-gray-200 p-3">
                 <div className="flex items-center gap-1.5 text-xs text-gray-500 mb-1">
@@ -150,7 +171,7 @@ export function RationOptimizer({ animalType, besoins, aliments }: RationOptimiz
             )}
 
             <NutritionCharts ration={rationActuelle} />
-            <NutritionSummary ration={rationActuelle} besoins={besoins} animalType={animalType} />
+            <NutritionSummary ration={rationActuelle} besoins={besoinsEffectifs} animalType={animalType} />
             <RationTable ration={rationActuelle} />
 
             {correction && correction.besoinCorrection && (
