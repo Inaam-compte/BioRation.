@@ -39,7 +39,7 @@ export function BeefBullCalculatorV2({ onCalculated }: BeefBullCalculatorProps) 
 
   const handleCalculate = () => {
     if (!formulaireComplet) return
-    const needs = calculateBeefBullNeeds({ pv, gmq, age })
+    const needs = calculateBeefBullNeeds({ pv, gmq, age, race: formData.race as 'laitiere' | 'mixte' | 'viande' })
     setResults(needs)
     setShowResults(true)
     onCalculated?.(needs)
@@ -137,6 +137,13 @@ export function BeefBullCalculatorV2({ onCalculated }: BeefBullCalculatorProps) 
       {/* Résultats */}
       {showResults && results && (
         <div className="space-y-4">
+          {results.sourceTableau && (
+            <p className="rounded-md bg-amber-50 p-3 text-xs text-amber-900">
+              Besoins issus du tableau INRA des taurillons à l&apos;engrais issus de troupeaux laitiers (Pie Noir).
+              La capacité d&apos;ingestion est estimée à partir des UEB du tableau (1 UEB ≈ 1 kg de MS).
+              {results.horsTableau && ' Poids vif ou GMQ en dehors du tableau : valeurs extrapolées, à interpréter avec prudence.'}
+            </p>
+          )}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             {/* Énergie */}
             <Card>

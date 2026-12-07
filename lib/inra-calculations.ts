@@ -3,6 +3,8 @@
  * Mode biologique
  */
 
+import { besoinsTaurillonLaitier } from '@/lib/inra-taurillons-laitiers'
+
 // Types
 export interface DairyCowNeeds {
   pv: number // Poids vif kg
@@ -35,18 +37,23 @@ export interface BeefBullNeeds {
   pv: number // Poids vif kg
   gmq: number // Gain moyen quotidien (g/jour)
   age: number // mois
-  
+  race?: 'laitiere' | 'mixte' | 'viande'
+
   // Résultats
   ufvEntretien: number
   ufvCroissance: number
   ufvTotal: number
-  
+
   pdiTotal: number
-  
+
   capaciteIngestion: number
   calcium: number
   phosphore: number
   eauRecommandee: number
+
+  // Origine des besoins : tableau INRA (race laitière) ou formules générales
+  sourceTableau?: boolean
+  horsTableau?: boolean
 }
 
 export interface SheepNeeds {
@@ -158,10 +165,34 @@ export function calculateDairyCowNeeds(input: Omit<DairyCowNeeds, 'uflEntretien'
 
 // CALCULATEUR TAURILLONS À L'ENGRAISSEMENT
 export function calculateBeefBullNeeds(input: Omit<BeefBullNeeds, 'ufvEntretien' | 'ufvCroissance' | 'ufvTotal' | 'pdiTotal' | 'capaciteIngestion' | 'calcium' | 'phosphore' | 'eauRecommandee'>): BeefBullNeeds {
-  const { pv, gmq, age } = input
+  const { pv, gmq, age, race } = input
 
   // UFV ENTRETIEN: 0.041 × PV^0.75 (identique à UFL pour bovins viande)
   const ufvEntretien = 0.041 * Math.pow(pv, 0.75)
+
+  // Race laitière : besoins lus dans le tableau INRA des taurillons issus de troupeaux laitiers
+  // (UFV, PDI et capacité d'ingestion par poids vif et GMQ), au lieu des formules générales.
+  if (race === 'laitiere') {
+    const t = besoinsTaurillonLaitier(pv, gmq)
+    const calcium = pv * 0.006
+    const phosphore = pv * 0.004
+    return {
+      pv,
+      gmq,
+      age,
+      race,
+      ufvEntretien,
+      ufvCroissance: Math.max(0, t.ufv - ufvEntretien),
+      ufvTotal: t.ufv,
+      pdiTotal: t.pdi,
+      capaciteIngestion: t.capaciteMS,
+      calcium,
+      phosphore,
+      eauRecommandee: pv * 0.055,
+      sourceTableau: true,
+      horsTableau: t.horsTableau
+    }
+  }
 
   // UFV CROISSANCE selon GMQ
   let ufvCroissance = 0
