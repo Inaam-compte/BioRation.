@@ -61,7 +61,7 @@ export const fourragesVerts: TableGroup[] = [
     title: 'Arbuste Phillyrea (الفيلارية)',
     columns: ['Valeur'],
     rows: [
-      { label: '% MS', values: ['81,46'] },
+      { label: '% MS', values: [''] },
       { label: '% MM', values: ['2,96'] },
       { label: '% MG', values: ['1,70'] },
       { label: '% MAT', values: ['4,99'] },
@@ -92,7 +92,7 @@ export const fourragesVerts: TableGroup[] = [
     title: 'Luzerne (فصة)',
     columns: ['Valeur 1', 'Valeur 2'],
     rows: [
-      { label: 'MS (%)', values: ['21,22', '92,82'] },
+      { label: 'MS (%)', values: ['21,22', ''] },
       { label: 'MO (% Brut)', values: ['', '89,89'] },
       { label: 'MAT (% Brut)', values: ['20,97', '17,60'] },
       { label: 'EE (% Brut)', values: ['', '1,59'] },
