@@ -13,6 +13,12 @@ const GROUP_LABELS: Record<string, { title: string; emoji: string; hint: string 
   concentre: { title: 'Concentrés', emoji: '🌽', hint: 'Énergie et protéines' },
 }
 
+const ORIGINES = [
+  { value: 'ferme', label: 'Ferme' },
+  { value: 'region', label: 'Région' },
+  { value: 'exterieur', label: 'Extérieur' },
+] as const
+
 interface Props {
   aliments: AlimentDispo[]
   quantites: Record<string, number>
@@ -23,6 +29,8 @@ export function FeedSelector({ aliments, quantites, onQuantiteChange }: Props) {
   // Coché indépendamment de la quantité : cocher un aliment affiche 0 kg par défaut
   // (à l'utilisateur de saisir la vraie quantité), sans se décocher automatiquement.
   const [cochés, setCochés] = useState<Set<string>>(new Set())
+  // Origine de chaque aliment sélectionné (Ferme, Région, Extérieur)
+  const [origines, setOrigines] = useState<Record<string, string>>({})
 
   const toggle = (id: string, checked: boolean) => {
     setCochés(prev => {
@@ -82,6 +90,20 @@ export function FeedSelector({ aliments, quantites, onQuantiteChange }: Props) {
             </>
           ) : (
             <div className="text-xs text-gray-500">MS {a.ms_percentage}%</div>
+          )}
+          {!incomplet && (
+            <select
+              aria-label={`Origine de ${a.nom}`}
+              disabled={!active}
+              value={active ? (origines[a.id] ?? '') : ''}
+              onChange={(e) => setOrigines(prev => ({ ...prev, [a.id]: e.target.value }))}
+              className="mt-1 h-7 w-full max-w-[9rem] rounded-md border border-gray-300 bg-white px-1.5 text-xs text-gray-700 disabled:bg-gray-50 disabled:text-gray-400"
+            >
+              <option value="">Origine</option>
+              {ORIGINES.map((o) => (
+                <option key={o.value} value={o.value}>{o.label}</option>
+              ))}
+            </select>
           )}
         </div>
         <Input
