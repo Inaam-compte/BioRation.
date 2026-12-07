@@ -2,6 +2,7 @@ import Link from "next/link"
 import Image from "next/image"
 import { prisma } from "@/lib/prisma"
 import { requireUserId } from '@/lib/auth-utils'
+import { TypeElevageSelect } from '@/components/dashboard/TypeElevageSelect'
 
 // Page basée sur des données live (animaux, aliments, conseils) : ne jamais la
 // pré-rendre statiquement au build, sinon elle resterait figée jusqu'au prochain déploiement.
@@ -192,9 +193,8 @@ export default async function Dashboard() {
 
             {/* Tools grid */}
             <div>
-              <div className="flex items-center gap-2 mb-4">
-                <span className="text-xl">🧰</span>
-                <h2 className="text-lg font-extrabold text-gray-800 uppercase tracking-wider">Outils</h2>
+              <div className="mb-4">
+                <TypeElevageSelect />
               </div>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 {tools.map((tool) => (
