@@ -4,11 +4,12 @@ import React, { useMemo, useState } from 'react'
 import { Input } from '@/components/ui/input'
 import { AlimentDispo } from '@/lib/ration-optimizer'
 
-const GROUP_ORDER = ['fourrage', 'verdure', 'concentre'] as const
+const GROUP_ORDER = ['fourrage', 'concentre'] as const
 
+// Fourrages et verdures sont présentés dans une seule section (la catégorie « verdure » de
+// chaque aliment reste inchangée pour les calculs).
 const GROUP_LABELS: Record<string, { title: string; emoji: string; hint: string }> = {
-  fourrage: { title: 'Fourrages', emoji: '🌾', hint: 'Base de la ration' },
-  verdure: { title: 'Verdures / Ensilages', emoji: '🌿', hint: 'Humides et appétents' },
+  fourrage: { title: 'Fourrages et verdures', emoji: '🌾', hint: 'Base de la ration' },
   concentre: { title: 'Concentrés', emoji: '🌽', hint: 'Énergie et protéines' },
 }
 
@@ -36,10 +37,14 @@ export function FeedSelector({ aliments, quantites, onQuantiteChange }: Props) {
   const grouped = useMemo(() => {
     const map = new Map<string, AlimentDispo[]>()
     for (const a of aliments) {
-      const key = (a.categorie || 'autre').toLowerCase()
+      const categorie = (a.categorie || 'autre').toLowerCase()
+      const key = categorie === 'verdure' ? 'fourrage' : categorie
       if (!map.has(key)) map.set(key, [])
       map.get(key)!.push(a)
     }
+    // Dans la section combinée : fourrages d'abord, puis verdures (ordre d'origine conservé)
+    const combine = map.get('fourrage')
+    if (combine) map.set('fourrage', [...combine.filter((a) => a.categorie !== 'verdure'), ...combine.filter((a) => a.categorie === 'verdure')])
     // Ordre connu d'abord, puis autres types alphabétiques
     const orderedKeys = [
       ...GROUP_ORDER.filter((k) => map.has(k)),
