@@ -2,7 +2,7 @@
 'use client'
 
 
-import React, { useEffect, useState } from 'react'
+import React, { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import Link from 'next/link'
 import { PlusIcon, TrashIcon, ChevronLeftIcon } from '@heroicons/react/24/outline'
 
@@ -15,6 +15,18 @@ interface LimitRow {
 }
 
 const STORAGE_KEY = 'bio-aliment-incorporation-limits-v1'
+
+// Zone de texte dont la hauteur s'ajuste au contenu (une seule ligne par défaut)
+function AutoTextarea(props: React.TextareaHTMLAttributes<HTMLTextAreaElement>) {
+  const ref = useRef<HTMLTextAreaElement>(null)
+  useLayoutEffect(() => {
+    const el = ref.current
+    if (!el) return
+    el.style.height = 'auto'
+    el.style.height = `${el.scrollHeight}px`
+  }, [props.value])
+  return <textarea ref={ref} {...props} />
+}
 
 const defaultRows: LimitRow[] = [
   { id: 'mais', aliment: 'Maïs', bovins: '50 – 60%', volailles: '60-70%', lapins: '-' },
@@ -117,55 +129,55 @@ export default function LimitsPage() {
           <table className="min-w-full divide-y divide-emerald-100">
             <thead className="bg-emerald-700">
               <tr>
-                <th className="px-4 py-5 text-left text-lg font-extrabold uppercase tracking-wider text-amber-100">Aliment</th>
-                <th className="bg-emerald-700 px-4 py-5 text-left text-lg font-extrabold uppercase tracking-wider text-amber-100">Bovins</th>
-                <th className="bg-emerald-700 px-4 py-5 text-left text-lg font-extrabold uppercase tracking-wider text-amber-100">Volailles</th>
-                <th className="bg-emerald-700 px-4 py-5 text-left text-lg font-extrabold uppercase tracking-wider text-amber-100">Lapins</th>
-                <th className="px-4 py-5 text-right text-lg font-extrabold uppercase tracking-wider text-amber-100">Action</th>
+                <th className="px-2 py-2 text-left text-xs font-extrabold uppercase tracking-wider text-amber-100">Aliment</th>
+                <th className="bg-emerald-700 px-2 py-2 text-left text-xs font-extrabold uppercase tracking-wider text-amber-100">Bovins</th>
+                <th className="bg-emerald-700 px-2 py-2 text-left text-xs font-extrabold uppercase tracking-wider text-amber-100">Volailles</th>
+                <th className="bg-emerald-700 px-2 py-2 text-left text-xs font-extrabold uppercase tracking-wider text-amber-100">Lapins</th>
+                <th className="px-2 py-2 text-right text-xs font-extrabold uppercase tracking-wider text-amber-100">Action</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-emerald-200 bg-emerald-50/80">
               {rows.map((row, index) => (
                 <tr key={row.id} className={index % 2 === 0 ? 'bg-emerald-100' : 'bg-emerald-50'}>
-                  <td className="px-4 py-3 align-top">
+                  <td className="px-1.5 py-1 align-top">
                     <input
                       type="text"
                       value={row.aliment}
                       onChange={(e) => handleRowChange(row.id, 'aliment', e.target.value)}
-                      className="w-full rounded-lg border-2 border-teal-900 bg-lime-100 px-5 py-4 text-lg font-extrabold text-gray-950 shadow-sm focus:border-cyan-900 focus:outline-none focus:ring-2 focus:ring-teal-500"
+                      className="w-full min-w-[10.5rem] rounded-lg border-2 border-teal-900 bg-lime-100 px-2 py-1 text-xs font-extrabold text-gray-950 shadow-sm focus:border-cyan-900 focus:outline-none focus:ring-2 focus:ring-teal-500"
                     />
                   </td>
-                  <td className="px-4 py-3 align-top bg-emerald-100">
-                    <textarea
+                  <td className="px-1.5 py-1 align-top bg-emerald-100">
+                    <AutoTextarea
                       value={row.bovins}
                       onChange={(e) => handleRowChange(row.id, 'bovins', e.target.value)}
-                      rows={2}
-                      className="w-full rounded-lg border border-emerald-200 bg-white px-5 py-4 text-lg font-bold text-gray-950 shadow-sm focus:border-emerald-400 focus:outline-none focus:ring-2 focus:ring-emerald-100"
+                      rows={1}
+                      className="w-full rounded-lg border border-emerald-200 bg-white resize-none overflow-hidden px-2 py-1 text-xs font-semibold leading-snug text-gray-950 shadow-sm focus:border-emerald-400 focus:outline-none focus:ring-2 focus:ring-emerald-100"
                     />
                   </td>
-                  <td className="px-4 py-3 align-top bg-emerald-100">
-                    <textarea
+                  <td className="px-1.5 py-1 align-top bg-emerald-100">
+                    <AutoTextarea
                       value={row.volailles}
                       onChange={(e) => handleRowChange(row.id, 'volailles', e.target.value)}
-                      rows={2}
-                      className="w-full rounded-lg border border-emerald-200 bg-white px-5 py-4 text-lg font-bold text-gray-950 shadow-sm focus:border-emerald-400 focus:outline-none focus:ring-2 focus:ring-emerald-100"
+                      rows={1}
+                      className="w-full rounded-lg border border-emerald-200 bg-white resize-none overflow-hidden px-2 py-1 text-xs font-semibold leading-snug text-gray-950 shadow-sm focus:border-emerald-400 focus:outline-none focus:ring-2 focus:ring-emerald-100"
                     />
                   </td>
-                  <td className="px-4 py-3 align-top bg-emerald-100">
-                    <textarea
+                  <td className="px-1.5 py-1 align-top bg-emerald-100">
+                    <AutoTextarea
                       value={row.lapins}
                       onChange={(e) => handleRowChange(row.id, 'lapins', e.target.value)}
-                      rows={2}
-                      className="w-full rounded-lg border border-emerald-200 bg-white px-5 py-4 text-lg font-bold text-gray-950 shadow-sm focus:border-emerald-400 focus:outline-none focus:ring-2 focus:ring-emerald-100"
+                      rows={1}
+                      className="w-full rounded-lg border border-emerald-200 bg-white resize-none overflow-hidden px-2 py-1 text-xs font-semibold leading-snug text-gray-950 shadow-sm focus:border-emerald-400 focus:outline-none focus:ring-2 focus:ring-emerald-100"
                     />
                   </td>
-                  <td className="px-4 py-3 text-right align-top">
+                  <td className="px-1.5 py-1 text-right align-top">
                     <button
                       type="button"
                       onClick={() => handleDeleteRow(row.id)}
-                      className="inline-flex items-center rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm font-bold text-red-700 transition-colors hover:bg-red-100"
+                      className="inline-flex items-center rounded-lg border border-red-200 bg-red-50 px-2 py-1 text-xs font-bold text-red-700 transition-colors hover:bg-red-100"
                     >
-                      <TrashIcon className="h-4 w-4" />
+                      <TrashIcon className="h-3.5 w-3.5" />
                     </button>
                   </td>
                 </tr>

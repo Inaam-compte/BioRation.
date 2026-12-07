@@ -148,49 +148,49 @@ export default function IncorporationLimitModal({ open, onClose }: Incorporation
                     <table className="min-w-full divide-y divide-gray-200">
                       <thead className="bg-gray-50">
                       <tr>
-                        <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider text-gray-600">Aliment</th>
-                        <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider text-emerald-700 bg-emerald-50/60">Bovins</th>
-                        <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider text-amber-700 bg-amber-50/60">Volailles</th>
-                        <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider text-sky-700 bg-sky-50/60">Lapins</th>
-                        <th className="px-4 py-3 text-right text-xs font-semibold uppercase tracking-wider text-gray-600">Action</th>
+                        <th className="px-2 py-2 text-left text-xs font-semibold uppercase tracking-wider text-gray-600">Aliment</th>
+                        <th className="px-2 py-2 text-left text-xs font-semibold uppercase tracking-wider text-emerald-700 bg-emerald-50/60">Bovins</th>
+                        <th className="px-2 py-2 text-left text-xs font-semibold uppercase tracking-wider text-amber-700 bg-amber-50/60">Volailles</th>
+                        <th className="px-2 py-2 text-left text-xs font-semibold uppercase tracking-wider text-sky-700 bg-sky-50/60">Lapins</th>
+                        <th className="px-2 py-2 text-right text-xs font-semibold uppercase tracking-wider text-gray-600">Action</th>
                       </tr>
                     </thead>
                       <tbody className="divide-y divide-gray-200 bg-white">
                         {rows.map((row, index) => (
                           <tr key={row.id} className={index % 2 === 0 ? 'bg-white' : 'bg-gray-50/40'}>
-                            <td className="px-4 py-3 align-top">
+                            <td className="px-1.5 py-1 align-top">
                               <input
                                 type="text"
                                 value={row.aliment}
                                 onChange={(e) => handleRowChange(row.id, 'aliment', e.target.value)}
-                                className="w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm font-medium text-gray-800 shadow-sm focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-100"
+                                className="w-full rounded-lg border border-gray-300 bg-white min-w-[10rem] px-2 py-1 text-xs font-medium text-gray-800 shadow-sm focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-100"
                               />
                             </td>
-                            <td className="px-4 py-3 align-top bg-emerald-50/30">
+                            <td className="px-1.5 py-1 align-top bg-emerald-50/30">
                               <textarea
                                 value={row.bovins}
                                 onChange={(e) => handleRowChange(row.id, 'bovins', e.target.value)}
                                 rows={2}
-                                className="w-full rounded-lg border border-emerald-200 bg-white px-3 py-2 text-sm text-gray-700 shadow-sm focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-100"
+                                className="w-full rounded-lg border border-emerald-200 bg-white resize-none px-2 py-1 text-xs text-gray-700 shadow-sm focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-100"
                               />
                             </td>
-                            <td className="px-4 py-3 align-top bg-amber-50/30">
+                            <td className="px-1.5 py-1 align-top bg-amber-50/30">
                               <textarea
                                 value={row.volailles}
                                 onChange={(e) => handleRowChange(row.id, 'volailles', e.target.value)}
                                 rows={2}
-                                className="w-full rounded-lg border border-amber-200 bg-white px-3 py-2 text-sm text-gray-700 shadow-sm focus:border-amber-500 focus:outline-none focus:ring-2 focus:ring-amber-100"
+                                className="w-full rounded-lg border border-amber-200 bg-white resize-none px-2 py-1 text-xs text-gray-700 shadow-sm focus:border-amber-500 focus:outline-none focus:ring-2 focus:ring-amber-100"
                               />
                             </td>
-                            <td className="px-4 py-3 align-top bg-sky-50/30">
+                            <td className="px-1.5 py-1 align-top bg-sky-50/30">
                               <textarea
                                 value={row.lapins}
                                 onChange={(e) => handleRowChange(row.id, 'lapins', e.target.value)}
                                 rows={2}
-                                className="w-full rounded-lg border border-sky-200 bg-white px-3 py-2 text-sm text-gray-700 shadow-sm focus:border-sky-500 focus:outline-none focus:ring-2 focus:ring-sky-100"
+                                className="w-full rounded-lg border border-sky-200 bg-white resize-none px-2 py-1 text-xs text-gray-700 shadow-sm focus:border-sky-500 focus:outline-none focus:ring-2 focus:ring-sky-100"
                               />
                             </td>
-                            <td className="px-4 py-3 text-right align-top">
+                            <td className="px-1.5 py-1 text-right align-top">
                               <button
                                 type="button"
                                 onClick={() => handleDeleteRow(row.id)}
