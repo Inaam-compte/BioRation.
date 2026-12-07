@@ -12,11 +12,18 @@ interface Props {
 }
 
 export function SheepCalculator({ onCalculated }: Props) {
-  const [pv, setPv] = useState<number>(60)
-  const [gmq, setGmq] = useState<number>(200)
-  const [age, setAge] = useState<number>(6)
+  // Champs vides au départ (l'utilisateur saisit ses propres valeurs)
+  const [pvTexte, setPvTexte] = useState('')
+  const [gmqTexte, setGmqTexte] = useState('')
+  const [ageTexte, setAgeTexte] = useState('')
+
+  const pv = parseFloat(pvTexte)
+  const gmq = parseFloat(gmqTexte)
+  const age = parseFloat(ageTexte)
+  const formulaireComplet = pv > 0 && gmq > 0 && age > 0
 
   const handleCalculate = () => {
+    if (!formulaireComplet) return
     const needs = calculateSheepNeeds({ pv, gmq, age })
     onCalculated?.(needs)
   }
@@ -31,20 +38,20 @@ export function SheepCalculator({ onCalculated }: Props) {
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
             <div>
               <Label>Poids vif (kg)</Label>
-              <Input type="number" value={pv} onChange={(e) => setPv(Number(e.target.value))} />
+              <Input type="number" value={pvTexte} onChange={(e) => setPvTexte(e.target.value)} />
             </div>
             <div>
               <Label>GMQ (g/jour)</Label>
-              <Input type="number" value={gmq} onChange={(e) => setGmq(Number(e.target.value))} />
+              <Input type="number" value={gmqTexte} onChange={(e) => setGmqTexte(e.target.value)} />
             </div>
             <div>
               <Label>Âge (mois)</Label>
-              <Input type="number" value={age} onChange={(e) => setAge(Number(e.target.value))} />
+              <Input type="number" value={ageTexte} onChange={(e) => setAgeTexte(e.target.value)} />
             </div>
           </div>
 
           <div className="mt-4 flex justify-end">
-            <Button onClick={handleCalculate} className="bg-sky-600 hover:bg-sky-700 text-white">Calculer</Button>
+            <Button onClick={handleCalculate} disabled={!formulaireComplet} className="bg-sky-600 hover:bg-sky-700 text-white">Calculer</Button>
           </div>
         </CardContent>
       </Card>
