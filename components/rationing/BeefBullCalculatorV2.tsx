@@ -14,28 +14,32 @@ interface BeefBullCalculatorProps {
 }
 
 export function BeefBullCalculatorV2({ onCalculated }: BeefBullCalculatorProps) {
-  const [formData, setFormData] = useState({
-    pv: 500,
-    gmq: 1200,
-    age: 16
+  // Champs vides au départ (l'utilisateur saisit ses propres valeurs)
+  const [formData, setFormData] = useState<{ race: string; pv: string; gmq: string; age: string }>({
+    race: '',
+    pv: '',
+    gmq: '',
+    age: ''
   })
 
   const [results, setResults] = useState<BeefBullNeeds | null>(null)
   const [showResults, setShowResults] = useState(false)
 
-  const handleInputChange = (field: string, value: any) => {
+  const handleInputChange = (field: string, value: string) => {
     setFormData(prev => ({
       ...prev,
       [field]: value
     }))
   }
 
+  const pv = parseFloat(formData.pv)
+  const gmq = parseFloat(formData.gmq)
+  const age = parseFloat(formData.age)
+  const formulaireComplet = formData.race !== '' && pv > 0 && gmq > 0 && age > 0
+
   const handleCalculate = () => {
-    const needs = calculateBeefBullNeeds({
-      pv: formData.pv,
-      gmq: formData.gmq,
-      age: formData.age
-    })
+    if (!formulaireComplet) return
+    const needs = calculateBeefBullNeeds({ pv, gmq, age })
     setResults(needs)
     setShowResults(true)
     onCalculated?.(needs)
@@ -50,7 +54,25 @@ export function BeefBullCalculatorV2({ onCalculated }: BeefBullCalculatorProps) 
           <CardDescription>Entrez les caractéristiques de votre animal</CardDescription>
         </CardHeader>
         <CardContent className="space-y-6">
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+          <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
+            {/* Race */}
+            <div className="space-y-2">
+              <Label htmlFor="race" className="text-sm font-medium">
+                Race
+              </Label>
+              <Select value={formData.race} onValueChange={(value) => handleInputChange('race', value)}>
+                <SelectTrigger id="race" className="w-full border-amber-200 focus:border-amber-500">
+                  <SelectValue placeholder="Choisir la race" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="laitiere">Race laitière</SelectItem>
+                  <SelectItem value="mixte">Race mixte</SelectItem>
+                  <SelectItem value="viande">Race à viande</SelectItem>
+                </SelectContent>
+              </Select>
+              <p className="text-xs text-gray-500">Type génétique du taurillon</p>
+            </div>
+
             {/* Poids vif */}
             <div className="space-y-2">
               <Label htmlFor="pv" className="text-sm font-medium">
@@ -60,9 +82,9 @@ export function BeefBullCalculatorV2({ onCalculated }: BeefBullCalculatorProps) 
                 id="pv"
                 type="number"
                 value={formData.pv}
-                onChange={(e) => handleInputChange('pv', parseFloat(e.target.value))}
+                onChange={(e) => handleInputChange('pv', e.target.value)}
                 className="border-amber-200 focus:border-amber-500"
-                placeholder="300-700"
+
               />
               <p className="text-xs text-gray-500">Poids actuel du taurillon</p>
             </div>
@@ -77,9 +99,9 @@ export function BeefBullCalculatorV2({ onCalculated }: BeefBullCalculatorProps) 
                 type="number"
                 step="50"
                 value={formData.gmq}
-                onChange={(e) => handleInputChange('gmq', parseFloat(e.target.value))}
+                onChange={(e) => handleInputChange('gmq', e.target.value)}
                 className="border-amber-200 focus:border-amber-500"
-                placeholder="800-1500"
+
               />
               <p className="text-xs text-gray-500">Croissance quotidienne visée</p>
             </div>
@@ -93,9 +115,9 @@ export function BeefBullCalculatorV2({ onCalculated }: BeefBullCalculatorProps) 
                 id="age"
                 type="number"
                 value={formData.age}
-                onChange={(e) => handleInputChange('age', parseFloat(e.target.value))}
+                onChange={(e) => handleInputChange('age', e.target.value)}
                 className="border-amber-200 focus:border-amber-500"
-                placeholder="6-36"
+
               />
               <p className="text-xs text-gray-500">Âge actuel</p>
             </div>
@@ -103,6 +125,7 @@ export function BeefBullCalculatorV2({ onCalculated }: BeefBullCalculatorProps) 
 
           <Button
             onClick={handleCalculate}
+            disabled={!formulaireComplet}
             className="w-full bg-amber-600 hover:bg-amber-700 text-white"
             size="lg"
           >
