@@ -8,6 +8,7 @@ import { FeedSelector } from '@/components/rationing/FeedSelector'
 import { NutritionCharts } from '@/components/rationing/NutritionCharts'
 import { NutritionSummary } from '@/components/rationing/NutritionSummary'
 import { RationTable } from '@/components/rationing/RationTable'
+import { OrigineRation } from '@/components/rationing/OrigineRation'
 import { DairyCowNeeds, BeefBullNeeds, SheepNeeds } from '@/lib/inra-calculations'
 import {
   AlimentDispo,
@@ -34,6 +35,8 @@ function getBesoinEnergie(besoins: DairyCowNeeds | BeefBullNeeds | SheepNeeds): 
  */
 export function RationOptimizer({ animalType, besoins, aliments }: RationOptimizerProps) {
   const [quantites, setQuantites] = useState<Record<string, number>>({})
+  // Origine choisie pour chaque aliment (Ferme, Région, Extérieur)
+  const [origines, setOrigines] = useState<Record<string, string>>({})
 
   const handleQuantiteChange = (id: string, quantiteBrute: number) => {
     setQuantites(prev => ({ ...prev, [id]: quantiteBrute }))
@@ -75,7 +78,13 @@ export function RationOptimizer({ animalType, besoins, aliments }: RationOptimiz
   return (
     <div className="grid gap-6 lg:grid-cols-3">
       <div className="lg:col-span-1 space-y-4">
-        <FeedSelector aliments={aliments} quantites={quantites} onQuantiteChange={handleQuantiteChange} />
+        <FeedSelector
+          aliments={aliments}
+          quantites={quantites}
+          onQuantiteChange={handleQuantiteChange}
+          origines={origines}
+          onOrigineChange={(id, origine) => setOrigines(prev => ({ ...prev, [id]: origine }))}
+        />
       </div>
 
       <div className="lg:col-span-2 space-y-4">
@@ -173,6 +182,7 @@ export function RationOptimizer({ animalType, besoins, aliments }: RationOptimiz
             <NutritionCharts ration={rationActuelle} />
             <NutritionSummary ration={rationActuelle} besoins={besoinsEffectifs} animalType={animalType} />
             <RationTable ration={rationActuelle} />
+            <OrigineRation ration={rationActuelle} origines={origines} />
 
             {correction && correction.besoinCorrection && (
               <Card className="border-blue-200 bg-blue-50/50">

@@ -3,6 +3,7 @@
 import React, { useMemo, useState } from 'react'
 import { Input } from '@/components/ui/input'
 import { AlimentDispo } from '@/lib/ration-optimizer'
+import { ORIGINES } from '@/components/rationing/OrigineRation'
 
 const GROUP_ORDER = ['fourrage', 'concentre'] as const
 
@@ -13,24 +14,19 @@ const GROUP_LABELS: Record<string, { title: string; emoji: string; hint: string 
   concentre: { title: 'Concentrés', emoji: '🌽', hint: 'Énergie et protéines' },
 }
 
-const ORIGINES = [
-  { value: 'ferme', label: 'Ferme' },
-  { value: 'region', label: 'Région' },
-  { value: 'exterieur', label: 'Extérieur' },
-] as const
-
 interface Props {
   aliments: AlimentDispo[]
   quantites: Record<string, number>
   onQuantiteChange: (id: string, quantiteBrute: number) => void
+  // Origine de chaque aliment sélectionné (Ferme, Région, Extérieur), gérée par le parent
+  origines: Record<string, string>
+  onOrigineChange: (id: string, origine: string) => void
 }
 
-export function FeedSelector({ aliments, quantites, onQuantiteChange }: Props) {
+export function FeedSelector({ aliments, quantites, onQuantiteChange, origines, onOrigineChange }: Props) {
   // Coché indépendamment de la quantité : cocher un aliment affiche 0 kg par défaut
   // (à l'utilisateur de saisir la vraie quantité), sans se décocher automatiquement.
   const [cochés, setCochés] = useState<Set<string>>(new Set())
-  // Origine de chaque aliment sélectionné (Ferme, Région, Extérieur)
-  const [origines, setOrigines] = useState<Record<string, string>>({})
 
   const toggle = (id: string, checked: boolean) => {
     setCochés(prev => {
@@ -96,7 +92,7 @@ export function FeedSelector({ aliments, quantites, onQuantiteChange }: Props) {
               aria-label={`Origine de ${a.nom}`}
               disabled={!active}
               value={active ? (origines[a.id] ?? '') : ''}
-              onChange={(e) => setOrigines(prev => ({ ...prev, [a.id]: e.target.value }))}
+              onChange={(e) => onOrigineChange(a.id, e.target.value)}
               className="mt-1 h-7 w-full max-w-[9rem] rounded-md border border-gray-300 bg-white px-1.5 text-xs text-gray-700 disabled:bg-gray-50 disabled:text-gray-400"
             >
               <option value="">Origine</option>
