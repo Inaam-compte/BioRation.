@@ -1,7 +1,11 @@
 "use client"
 
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
+import { AlertTriangle, CheckCircle } from 'lucide-react'
 import type { RationOptimale } from '@/lib/ration-optimizer'
+
+// Part minimale (en % de la MS) d'aliments venant de la ferme ou de la région
+const SEUIL_LOCAL = 60
 
 export const ORIGINES = [
   { value: 'ferme', label: 'Ferme', barre: 'bg-green-500' },
@@ -46,6 +50,16 @@ export function OrigineRation({ ration, origines }: Props) {
     })
     .filter((g) => g.items.length > 0)
 
+  const pctDe = (valeur: string) => {
+    const ms = ration.aliments
+      .filter((i) => (origines[i.aliment.id] ?? '') === valeur)
+      .reduce((s, i) => s + i.quantiteMS, 0)
+    return (ms / totalMS) * 100
+  }
+  const pctFerme = pctDe('ferme')
+  const pctRegion = pctDe('region')
+  const pctLocal = pctFerme + pctRegion
+
   return (
     <Card>
       <CardHeader className="pb-3">
@@ -80,6 +94,29 @@ export function OrigineRation({ ration, origines }: Props) {
             </ul>
           </div>
         ))}
+
+        {/* Part des aliments qui viennent de la ferme ou de la région : minimum recommandé 60 % */}
+        {pctLocal < SEUIL_LOCAL ? (
+          <div role="alert" className="flex items-start gap-2 rounded-md border border-red-300 bg-red-50 px-3 py-2.5 text-sm text-red-800">
+            <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-red-600" />
+            <div>
+              <div className="font-semibold">
+                Ferme + Région : {pctLocal.toFixed(0)} % (Ferme {pctFerme.toFixed(0)} % + Région {pctRegion.toFixed(0)} %)
+              </div>
+              <div>
+                Alerte : cette part est inférieure à {SEUIL_LOCAL} %. Il est recommandé par la loi que les aliments
+                provenant de la ferme et de la région dépassent {SEUIL_LOCAL} % de la ration.
+              </div>
+            </div>
+          </div>
+        ) : (
+          <div className="flex items-start gap-2 rounded-md border border-green-300 bg-green-50 px-3 py-2.5 text-sm text-green-800">
+            <CheckCircle className="mt-0.5 h-4 w-4 shrink-0 text-green-600" />
+            <div className="font-semibold">
+              Ferme + Région : {pctLocal.toFixed(0)} % (Ferme {pctFerme.toFixed(0)} % + Région {pctRegion.toFixed(0)} %) — supérieur à {SEUIL_LOCAL} %, conforme à la recommandation.
+            </div>
+          </div>
+        )}
       </CardContent>
     </Card>
   )
