@@ -143,6 +143,9 @@ export function RationOptimizer({ animalType, besoins, aliments }: RationOptimiz
           </CardContent>
         </Card>
 
+        {/* Origine des aliments choisis et pourcentage de chacune (toujours affichée) */}
+        <OrigineRation ration={rationActuelle} origines={origines} />
+
         {!rationActuelle && (
           <Card className="border-dashed border-2 border-gray-300 bg-gray-50/50">
             <CardContent className="py-10 text-center text-gray-500">
@@ -182,7 +185,6 @@ export function RationOptimizer({ animalType, besoins, aliments }: RationOptimiz
             <NutritionCharts ration={rationActuelle} />
             <NutritionSummary ration={rationActuelle} besoins={besoinsEffectifs} animalType={animalType} />
             <RationTable ration={rationActuelle} />
-            <OrigineRation ration={rationActuelle} origines={origines} />
 
             {correction && correction.besoinCorrection && (
               <Card className="border-blue-200 bg-blue-50/50">

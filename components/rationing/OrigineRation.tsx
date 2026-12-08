@@ -12,7 +12,7 @@ export const ORIGINES = [
 const NON_PRECISEE = { value: '', label: 'Origine non précisée', barre: 'bg-gray-400' }
 
 interface Props {
-  ration: RationOptimale
+  ration: RationOptimale | null
   origines: Record<string, string>
 }
 
@@ -21,8 +21,22 @@ interface Props {
  * Extérieur) dans la ration, en % de la matière sèche, avec le détail par aliment.
  */
 export function OrigineRation({ ration, origines }: Props) {
-  const totalMS = ration.aliments.reduce((s, i) => s + i.quantiteMS, 0)
-  if (totalMS <= 0) return null
+  const totalMS = ration ? ration.aliments.reduce((s, i) => s + i.quantiteMS, 0) : 0
+
+  // Toujours visible : explique quoi faire tant qu'aucun aliment n'a de quantité
+  if (!ration || totalMS <= 0) {
+    return (
+      <Card>
+        <CardHeader className="pb-3">
+          <CardTitle className="text-base">Origine des aliments de la ration</CardTitle>
+        </CardHeader>
+        <CardContent className="text-sm text-gray-500">
+          Cochez un aliment, entrez sa quantité en kg et choisissez son origine (Ferme, Région ou Extérieur) :
+          la part de chaque origine dans la ration s&apos;affichera ici.
+        </CardContent>
+      </Card>
+    )
+  }
 
   const groupes = [...ORIGINES, NON_PRECISEE]
     .map((o) => {
