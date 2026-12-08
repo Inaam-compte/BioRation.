@@ -6,7 +6,7 @@ import type { RationOptimale } from '@/lib/ration-optimizer'
 export const ORIGINES = [
   { value: 'ferme', label: 'Ferme', barre: 'bg-green-500' },
   { value: 'region', label: 'Région', barre: 'bg-sky-500' },
-  { value: 'exterieur', label: 'Extérieur', barre: 'bg-amber-500' },
+  { value: 'exterieur', label: 'Extérieur', barre: 'bg-gray-300' },
 ] as const
 
 const NON_PRECISEE = { value: '', label: 'Origine non précisée', barre: 'bg-gray-400' }
