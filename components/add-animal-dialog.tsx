@@ -9,6 +9,15 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Plus } from 'lucide-react'
 import { useRouter } from 'next/navigation'
 import Image from 'next/image'
+import {
+  ESPECES,
+  PARITE_NON_APPLICABLE,
+  PARITE_OPTIONS,
+  POIDS_EXEMPLE,
+  trouverType,
+  type AgeUnit,
+  type TypeAnimal,
+} from '@/lib/animal-species'
 
 interface AddAnimalDialogProps {
   children?: React.ReactNode
@@ -23,10 +32,44 @@ interface AddAnimalDialogProps {
     milkProduction?: number | null
     daysInLactation?: number | null
     daysInGestation?: number | null
+    race?: string | null
+    ageValue?: number | null
+    ageUnit?: string | null
+    dailyGain?: number | null
+    layingRate?: number | null
   }
   open?: boolean
   onOpenChange?: (open: boolean) => void
   onSuccess?: () => void
+}
+
+const FORM_VIDE = {
+  name: '',
+  species: '',
+  race: '',
+  weight: '',
+  physiologicalPhase: '',
+  parity: '',
+  milkProduction: '',
+  daysInLactation: '',
+  daysInGestation: '',
+  ageValue: '',
+  ageUnit: 'mois' as AgeUnit,
+  dailyGain: '',
+  layingRate: '',
+}
+
+// Type inconnu (ancienne fiche) : on garde l'ancien formulaire complet
+const TYPE_PAR_DEFAUT: TypeAnimal = {
+  label: '',
+  emoji: '',
+  phases: ['Lactation', 'Tarie', 'Gestation', 'Croissance'],
+  parite: true,
+  lait: true,
+  lactation: true,
+  gestation: true,
+  ageUnit: 'mois',
+  races: [],
 }
 
 export function AddAnimalDialog({
@@ -43,14 +86,6 @@ export function AddAnimalDialog({
   const [speciesGroup, setSpeciesGroup] = useState<string>('')
   const router = useRouter()
 
-  const speciesGroups = [
-    { label: 'Bovins', image: '/LOGOS/Bovins.png', values: [{ label: 'Vache', emoji: '🐄' }, { label: 'Veau et Velle', emoji: '🐮' }, { label: 'Taurillon', emoji: '🐂' }] },
-    { label: 'Ovins', image: '/LOGOS/ovins.png', values: [{ label: 'Brebis', emoji: '🐑' }, { label: 'Agneau', emoji: '🐏' }, { label: 'Engraissement ovins', emoji: '🐏' }] },
-    { label: 'Caprins', image: '/LOGOS/Caprins.png', values: [{ label: 'Chèvre', emoji: '🐐' }, { label: 'Chevreau', emoji: '🐐' }] },
-    { label: 'Volailles', image: '/LOGOS/Volailles.png', values: [{ label: 'Poulet de chair', emoji: '🐔' }, { label: 'Poule pondeuse', emoji: '🐓' }, { label: 'Dinde', emoji: '🦃' }, { label: 'Canard', emoji: '🦆' }] },
-    { label: 'Lapins', image: '/LOGOS/lap.png', values: [{ label: 'Lapine reproductrice', emoji: '🐇' }, { label: 'Lapin à l\'engrais', emoji: '🐇' }, { label: 'Lapereau', emoji: '🐇' }] },
-  ]
-
   const isControlled = typeof open === 'boolean'
   const dialogOpen = isControlled ? open : internalOpen
   const setDialogOpen = (nextOpen: boolean) => {
@@ -60,28 +95,10 @@ export function AddAnimalDialog({
     onOpenChange?.(nextOpen)
   }
 
-  const [formData, setFormData] = useState({
-    name: '',
-    species: '',
-    weight: '',
-    physiologicalPhase: '',
-    parity: '',
-    milkProduction: '',
-    daysInLactation: '',
-    daysInGestation: ''
-  })
+  const [formData, setFormData] = useState(FORM_VIDE)
 
   const resetForm = useCallback(() => {
-    setFormData({
-      name: '',
-      species: '',
-      weight: '',
-      physiologicalPhase: '',
-      parity: '',
-      milkProduction: '',
-      daysInLactation: '',
-      daysInGestation: ''
-    })
+    setFormData(FORM_VIDE)
     setSpeciesGroup('')
   }, [])
 
@@ -94,13 +111,19 @@ export function AddAnimalDialog({
     setFormData({
       name: initialData.name || '',
       species: initialData.species || '',
+      race: initialData.race || '',
       weight: initialData.weight?.toString() || '',
       physiologicalPhase: initialData.physiologicalPhase || '',
-      parity: initialData.parity || '',
+      parity: initialData.parity && initialData.parity !== PARITE_NON_APPLICABLE ? initialData.parity : '',
       milkProduction: initialData.milkProduction?.toString() || '',
       daysInLactation: initialData.daysInLactation?.toString() || '',
       daysInGestation: initialData.daysInGestation?.toString() || '',
+      ageValue: initialData.ageValue?.toString() || '',
+      ageUnit: (initialData.ageUnit as AgeUnit) || trouverType(initialData.species)?.type.ageUnit || 'mois',
+      dailyGain: initialData.dailyGain?.toString() || '',
+      layingRate: initialData.layingRate?.toString() || '',
     })
+    setSpeciesGroup(trouverType(initialData.species)?.espece.label ?? '')
   }, [initialData, resetForm])
 
   useEffect(() => {
@@ -109,8 +132,35 @@ export function AddAnimalDialog({
     }
   }, [mode, initialData, applyInitialData])
 
+  // Type d'animal choisi : détermine les champs affichés
+  const trouve = trouverType(formData.species)
+  const type: TypeAnimal | null = formData.species ? (trouve?.type ?? { ...TYPE_PAR_DEFAUT, label: formData.species }) : null
+  const phases = type
+    ? type.phases.includes(formData.physiologicalPhase) || !formData.physiologicalPhase
+      ? type.phases
+      : [...type.phases, formData.physiologicalPhase]
+    : []
+
+  const choisirType = (sub: TypeAnimal) => {
+    // Changer de type repart de champs propres à ce type (nom et poids sont conservés)
+    setFormData(prev => ({
+      ...FORM_VIDE,
+      name: prev.name,
+      weight: prev.weight,
+      species: sub.label,
+      ageUnit: sub.ageUnit,
+    }))
+  }
+
+  const maj = (champ: keyof typeof FORM_VIDE, valeur: string) =>
+    setFormData(prev => ({ ...prev, [champ]: valeur }))
+
+  const peutValider =
+    !!type && !!formData.weight && !!formData.physiologicalPhase && (!type.parite || !!formData.parity)
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
+    if (!type) return
     setLoading(true)
 
     try {
@@ -121,11 +171,19 @@ export function AddAnimalDialog({
           'Content-Type': 'application/json',
         },
         body: JSON.stringify({
-          ...formData,
+          name: formData.name,
+          species: formData.species,
+          race: formData.race.trim() || null,
           weight: parseFloat(formData.weight),
-          milkProduction: formData.milkProduction ? parseFloat(formData.milkProduction) : null,
-          daysInLactation: formData.daysInLactation ? parseInt(formData.daysInLactation) : null,
-          daysInGestation: formData.daysInGestation ? parseInt(formData.daysInGestation) : null,
+          physiologicalPhase: formData.physiologicalPhase,
+          parity: type.parite ? formData.parity : PARITE_NON_APPLICABLE,
+          milkProduction: type.lait && formData.milkProduction ? parseFloat(formData.milkProduction) : null,
+          daysInLactation: type.lactation && formData.daysInLactation ? parseInt(formData.daysInLactation) : null,
+          daysInGestation: type.gestation && formData.daysInGestation ? parseInt(formData.daysInGestation) : null,
+          ageValue: formData.ageValue ? parseInt(formData.ageValue) : null,
+          ageUnit: formData.ageValue ? formData.ageUnit : null,
+          dailyGain: type.gain && formData.dailyGain ? parseFloat(formData.dailyGain) : null,
+          layingRate: type.ponte && formData.layingRate ? parseFloat(formData.layingRate) : null,
         }),
       })
 
@@ -163,8 +221,8 @@ export function AddAnimalDialog({
           </Button>
         )}
       </DialogTrigger>
-      
-      <DialogContent className="max-w-3xl">
+
+      <DialogContent className="max-h-[90vh] max-w-3xl overflow-y-auto">
         <DialogHeader>
           <DialogTitle>{mode === 'edit' ? "Modifier l'animal" : 'Ajouter un nouvel animal'}</DialogTitle>
           <DialogDescription>
@@ -173,33 +231,33 @@ export function AddAnimalDialog({
               : "Renseignez les informations de l'animal pour calculer ses besoins nutritionnels"}
           </DialogDescription>
         </DialogHeader>
-        
+
         <form onSubmit={handleSubmit} className="space-y-4">
 
           {/* Espèce — tiles */}
           <div>
             <Label className="text-sm font-semibold text-gray-700 mb-2 block">Espèce *</Label>
-            <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-5">
-              {speciesGroups.map((grp) => (
+            <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
+              {ESPECES.map((grp) => (
                 <button
                   key={grp.label}
                   type="button"
                   onClick={() => {
                     setSpeciesGroup(grp.label)
-                    setFormData(prev => ({ ...prev, species: '' }))
+                    setFormData(prev => ({ ...FORM_VIDE, name: prev.name, weight: prev.weight }))
                   }}
-                  className={`flex min-h-36 flex-col items-center justify-center gap-3 rounded-xl border-2 px-3 py-4 text-sm font-semibold transition-all ${
+                  className={`flex min-w-0 flex-col items-center justify-center gap-2 overflow-hidden rounded-xl border-2 px-2 py-3 text-sm font-semibold transition-all ${
                     speciesGroup === grp.label
                       ? 'border-green-500 bg-green-50 text-green-700 shadow-sm'
                       : 'border-gray-200 bg-white text-gray-600 hover:border-green-300 hover:bg-green-50'
                   }`}
                 >
-                  <span className="relative h-24 w-24 overflow-hidden rounded-lg">
+                  <span className="relative aspect-square w-full max-w-[5.5rem] overflow-hidden rounded-lg">
                     <Image
                       src={grp.image}
                       alt={grp.label}
                       fill
-                      sizes="96px"
+                      sizes="88px"
                       className="object-cover"
                     />
                   </span>
@@ -209,18 +267,18 @@ export function AddAnimalDialog({
             </div>
           </div>
 
-          {/* Sous-espèce — tiles */}
+          {/* Type d'animal de l'espèce — tiles */}
           {speciesGroup && (
             <div>
               <Label className="text-sm font-semibold text-gray-700 mb-2 block">
                 {speciesGroup} — choisir *
               </Label>
               <div className="flex flex-wrap gap-2">
-                {(speciesGroups.find(g => g.label === speciesGroup)?.values ?? []).map((sub) => (
+                {(ESPECES.find(g => g.label === speciesGroup)?.types ?? []).map((sub) => (
                   <button
                     key={sub.label}
                     type="button"
-                    onClick={() => setFormData(prev => ({ ...prev, species: sub.label }))}
+                    onClick={() => choisirType(sub)}
                     className={`flex items-center gap-2 rounded-xl border-2 py-2 px-4 text-sm font-semibold transition-all ${
                       formData.species === sub.label
                         ? 'border-green-500 bg-green-50 text-green-700 shadow-sm'
@@ -235,117 +293,192 @@ export function AddAnimalDialog({
             </div>
           )}
 
-          {/* Tous les paramètres — visibles uniquement pour Vache */}
-          {formData.species === 'Vache' && (
+          {/* Informations propres au type d'animal choisi */}
+          {type && (
           <>
 
-          <div>
-            <Label htmlFor="name">Nom (optionnel)</Label>
-            <Input
-              id="name"
-              value={formData.name}
-              onChange={(e) => setFormData(prev => ({ ...prev, name: e.target.value }))}
-              placeholder="ex: Vache n°1"
-            />
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <div>
+              <Label htmlFor="name">Nom (optionnel)</Label>
+              <Input
+                id="name"
+                value={formData.name}
+                onChange={(e) => maj('name', e.target.value)}
+                placeholder={`ex: ${formData.species} n°1`}
+              />
+            </div>
+
+            {/* Race : toujours possible, liste de suggestions mais saisie libre */}
+            <div>
+              <Label htmlFor="race">Race (optionnel)</Label>
+              <Input
+                id="race"
+                list="races-suggestions"
+                value={formData.race}
+                onChange={(e) => maj('race', e.target.value)}
+                placeholder="Choisir ou écrire la race"
+                autoComplete="off"
+              />
+              <datalist id="races-suggestions">
+                {type.races.map((r) => <option key={r} value={r} />)}
+              </datalist>
+            </div>
           </div>
 
-          <div className="grid grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div>
               <Label htmlFor="weight">Poids corporel (kg) *</Label>
               <Input
                 id="weight"
                 type="number"
+                step="0.01"
+                min="0"
                 value={formData.weight}
-                onChange={(e) => setFormData(prev => ({ ...prev, weight: e.target.value }))}
-                placeholder="ex: 650"
+                onChange={(e) => maj('weight', e.target.value)}
+                placeholder={`ex: ${POIDS_EXEMPLE[formData.species] ?? '50'}`}
                 required
               />
             </div>
-            
+
             <div>
               <Label htmlFor="physiologicalPhase">Phase physiologique *</Label>
-              <Select 
-                value={formData.physiologicalPhase} 
-                onValueChange={(value) => setFormData(prev => ({ ...prev, physiologicalPhase: value }))}
+              <Select
+                value={formData.physiologicalPhase}
+                onValueChange={(value) => maj('physiologicalPhase', value)}
               >
-                <SelectTrigger>
+                <SelectTrigger id="physiologicalPhase">
                   <SelectValue placeholder="Sélectionnez la phase" />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="Lactation">Lactation</SelectItem>
-                  <SelectItem value="Tarie">Tarie</SelectItem>
-                  <SelectItem value="Gestation">Gestation</SelectItem>
-                  <SelectItem value="Croissance">Croissance</SelectItem>
+                  {phases.map((p) => <SelectItem key={p} value={p}>{p}</SelectItem>)}
                 </SelectContent>
               </Select>
             </div>
           </div>
 
-          <div className="grid grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div>
-              <Label htmlFor="parity">Parité *</Label>
-              <Select 
-                value={formData.parity} 
-                onValueChange={(value) => setFormData(prev => ({ ...prev, parity: value }))}
-              >
-                <SelectTrigger>
-                  <SelectValue placeholder="Sélectionnez la parité" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="Primipare">Primipare</SelectItem>
-                  <SelectItem value="Multipare">Multipare</SelectItem>
-                  <SelectItem value="Tarie">Tarie</SelectItem>
-                </SelectContent>
-              </Select>
+              <Label htmlFor="ageValue">Âge (optionnel)</Label>
+              <div className="flex gap-2">
+                <Input
+                  id="ageValue"
+                  type="number"
+                  min="0"
+                  value={formData.ageValue}
+                  onChange={(e) => maj('ageValue', e.target.value)}
+                  placeholder="ex: 6"
+                />
+                <Select value={formData.ageUnit} onValueChange={(value) => maj('ageUnit', value)}>
+                  <SelectTrigger className="w-32" aria-label="Unité d'âge">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="jours">jours</SelectItem>
+                    <SelectItem value="semaines">semaines</SelectItem>
+                    <SelectItem value="mois">mois</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
             </div>
-            
-            <div>
-              <Label htmlFor="milkProduction">Production laitière (kg/jour)</Label>
-              <Input
-                id="milkProduction"
-                type="number"
-                step="0.1"
-                value={formData.milkProduction}
-                onChange={(e) => setFormData(prev => ({ ...prev, milkProduction: e.target.value }))}
-                placeholder="ex: 25.5"
-              />
-            </div>
+
+            {type.parite && (
+              <div>
+                <Label htmlFor="parity">Parité *</Label>
+                <Select value={formData.parity} onValueChange={(value) => maj('parity', value)}>
+                  <SelectTrigger id="parity">
+                    <SelectValue placeholder="Sélectionnez la parité" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {PARITE_OPTIONS.map((p) => <SelectItem key={p} value={p}>{p}</SelectItem>)}
+                  </SelectContent>
+                </Select>
+              </div>
+            )}
+
+            {type.gain && (
+              <div>
+                <Label htmlFor="dailyGain">Gain moyen quotidien visé (g/jour)</Label>
+                <Input
+                  id="dailyGain"
+                  type="number"
+                  min="0"
+                  value={formData.dailyGain}
+                  onChange={(e) => maj('dailyGain', e.target.value)}
+                  placeholder="ex: 1000"
+                />
+              </div>
+            )}
+
+            {type.ponte && (
+              <div>
+                <Label htmlFor="layingRate">Taux de ponte (%)</Label>
+                <Input
+                  id="layingRate"
+                  type="number"
+                  min="0"
+                  max="100"
+                  value={formData.layingRate}
+                  onChange={(e) => maj('layingRate', e.target.value)}
+                  placeholder="ex: 85"
+                />
+              </div>
+            )}
+
+            {type.lait && (
+              <div>
+                <Label htmlFor="milkProduction">Production laitière (kg/jour)</Label>
+                <Input
+                  id="milkProduction"
+                  type="number"
+                  step="0.1"
+                  value={formData.milkProduction}
+                  onChange={(e) => maj('milkProduction', e.target.value)}
+                  placeholder="ex: 25.5"
+                />
+              </div>
+            )}
           </div>
 
-          <div className="grid grid-cols-2 gap-4">
-            <div>
-              <Label htmlFor="daysInLactation">Jours en lactation</Label>
-              <Input
-                id="daysInLactation"
-                type="number"
-                value={formData.daysInLactation}
-                onChange={(e) => setFormData(prev => ({ ...prev, daysInLactation: e.target.value }))}
-                placeholder="ex: 120"
-              />
-            </div>
-            
-            <div>
-              <Label htmlFor="daysInGestation">Jours de gestation</Label>
-              <Input
-                id="daysInGestation"
-                type="number"
-                value={formData.daysInGestation}
-                onChange={(e) => setFormData(prev => ({ ...prev, daysInGestation: e.target.value }))}
-                placeholder="ex: 180"
-              />
-            </div>
-          </div>
+          {(type.lactation || type.gestation) && (
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              {type.lactation && (
+                <div>
+                  <Label htmlFor="daysInLactation">Jours en lactation</Label>
+                  <Input
+                    id="daysInLactation"
+                    type="number"
+                    value={formData.daysInLactation}
+                    onChange={(e) => maj('daysInLactation', e.target.value)}
+                    placeholder="ex: 120"
+                  />
+                </div>
+              )}
 
-          </> /* fin du bloc conditionnel sous-espèce */
+              {type.gestation && (
+                <div>
+                  <Label htmlFor="daysInGestation">Jours de gestation</Label>
+                  <Input
+                    id="daysInGestation"
+                    type="number"
+                    value={formData.daysInGestation}
+                    onChange={(e) => maj('daysInGestation', e.target.value)}
+                    placeholder="ex: 180"
+                  />
+                </div>
+              )}
+            </div>
+          )}
+
+          </> /* fin des champs propres au type d'animal */
           )}
 
           <div className="flex justify-end space-x-2 pt-4">
             <Button type="button" variant="outline" onClick={() => setDialogOpen(false)}>
               Annuler
             </Button>
-            <Button 
-              type="submit" 
-              disabled={loading || !formData.species || !formData.weight || !formData.physiologicalPhase || !formData.parity}
+            <Button
+              type="submit"
+              disabled={loading || !peutValider}
               className="bg-green-600 hover:bg-green-700"
             >
               {loading

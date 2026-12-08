@@ -137,10 +137,18 @@ export default async function RationingPage() {
                       <span className="text-gray-600">Phase:</span>
                       <p className="font-medium">{animal.physiologicalPhase}</p>
                     </div>
-                    <div>
-                      <span className="text-gray-600">Parité:</span>
-                      <p className="font-medium">{animal.parity}</p>
-                    </div>
+                    {animal.parity !== 'Non applicable' && (
+                      <div>
+                        <span className="text-gray-600">Parité:</span>
+                        <p className="font-medium">{animal.parity}</p>
+                      </div>
+                    )}
+                    {animal.race && (
+                      <div>
+                        <span className="text-gray-600">Race:</span>
+                        <p className="font-medium">{animal.race}</p>
+                      </div>
+                    )}
                   </div>
                   
                   {animal.milkProduction && (

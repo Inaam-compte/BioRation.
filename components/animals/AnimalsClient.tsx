@@ -26,6 +26,11 @@ interface Animal {
   milkProduction?: number | null
   daysInLactation?: number | null
   daysInGestation?: number | null
+  race?: string | null
+  ageValue?: number | null
+  ageUnit?: string | null
+  dailyGain?: number | null
+  layingRate?: number | null
   createdAt: Date
   updatedAt: Date
 }
@@ -289,11 +294,41 @@ export default function AnimalsClient({ initialAnimals, openAddOnLoad = false }:
                   </Badge>
                 </div>
                 
-                <div className="flex justify-between items-center">
-                  <span className="text-sm text-gray-600">Parité:</span>
-                  <span className="text-sm font-medium">{getParityLabel(animal.parity)}</span>
-                </div>
-                
+                {animal.race && (
+                  <div className="flex justify-between items-center">
+                    <span className="text-sm text-gray-600">Race:</span>
+                    <span className="text-sm font-medium">{animal.race}</span>
+                  </div>
+                )}
+
+                {animal.parity !== 'Non applicable' && (
+                  <div className="flex justify-between items-center">
+                    <span className="text-sm text-gray-600">Parité:</span>
+                    <span className="text-sm font-medium">{getParityLabel(animal.parity)}</span>
+                  </div>
+                )}
+
+                {animal.ageValue && animal.ageUnit && (
+                  <div className="flex justify-between items-center">
+                    <span className="text-sm text-gray-600">Âge:</span>
+                    <span className="text-sm font-medium">{animal.ageValue} {animal.ageUnit}</span>
+                  </div>
+                )}
+
+                {animal.dailyGain && (
+                  <div className="flex justify-between items-center">
+                    <span className="text-sm text-gray-600">GMQ visé:</span>
+                    <span className="text-sm font-medium">{animal.dailyGain} g/jour</span>
+                  </div>
+                )}
+
+                {animal.layingRate != null && animal.layingRate > 0 && (
+                  <div className="flex justify-between items-center">
+                    <span className="text-sm text-gray-600">Taux de ponte:</span>
+                    <span className="text-sm font-medium">{animal.layingRate} %</span>
+                  </div>
+                )}
+
                 <div className="flex justify-between items-center">
                   <span className="text-sm text-gray-600">Poids:</span>
                   <span className="text-sm font-medium">{animal.weight} kg</span>
@@ -359,6 +394,11 @@ export default function AnimalsClient({ initialAnimals, openAddOnLoad = false }:
                 milkProduction: editingAnimal.milkProduction,
                 daysInLactation: editingAnimal.daysInLactation,
                 daysInGestation: editingAnimal.daysInGestation,
+                race: editingAnimal.race,
+                ageValue: editingAnimal.ageValue,
+                ageUnit: editingAnimal.ageUnit,
+                dailyGain: editingAnimal.dailyGain,
+                layingRate: editingAnimal.layingRate,
               }
             : undefined
         }

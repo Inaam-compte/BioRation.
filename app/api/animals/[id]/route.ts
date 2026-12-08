@@ -12,6 +12,11 @@ const animalUpdateSchema = z.object({
   milkProduction: z.number().nullable().optional(),
   daysInLactation: z.number().int().nullable().optional(),
   daysInGestation: z.number().int().nullable().optional(),
+  race: z.string().trim().max(100).nullable().optional(),
+  ageValue: z.number().int().positive().nullable().optional(),
+  ageUnit: z.enum(['jours', 'semaines', 'mois']).nullable().optional(),
+  dailyGain: z.number().positive().nullable().optional(),
+  layingRate: z.number().min(0).max(100).nullable().optional(),
 })
 
 export async function GET(
@@ -67,6 +72,7 @@ export async function PUT(
       data: {
         ...validated,
         name: validated.name || null,
+        race: validated.race === undefined ? undefined : (validated.race || null),
       },
     })
 

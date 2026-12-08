@@ -15,7 +15,12 @@ export async function POST(request: Request) {
       parity,
       milkProduction,
       daysInLactation,
-      daysInGestation
+      daysInGestation,
+      race,
+      ageValue,
+      ageUnit,
+      dailyGain,
+      layingRate
     } = body
 
     // Validate required fields
@@ -37,6 +42,11 @@ export async function POST(request: Request) {
         milkProduction: milkProduction ? parseFloat(milkProduction) : null,
         daysInLactation: daysInLactation ? parseInt(daysInLactation) : null,
         daysInGestation: daysInGestation ? parseInt(daysInGestation) : null,
+        race: typeof race === 'string' && race.trim() ? race.trim().slice(0, 100) : null,
+        ageValue: ageValue ? parseInt(ageValue) : null,
+        ageUnit: ageValue && ['jours', 'semaines', 'mois'].includes(ageUnit) ? ageUnit : null,
+        dailyGain: dailyGain ? parseFloat(dailyGain) : null,
+        layingRate: layingRate ? parseFloat(layingRate) : null,
       }
     })
 

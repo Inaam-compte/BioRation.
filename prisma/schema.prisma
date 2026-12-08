@@ -93,6 +93,11 @@ model Animal {
   milkProduction    Float?            // Production de lait (kg/jour)
   daysInLactation   Int?
   daysInGestation   Int?
+  race              String?           // Race (saisie libre, avec suggestions selon l'espèce)
+  ageValue          Int?              // Âge (valeur) ; l'unité est dans ageUnit
+  ageUnit           String?           // "jours" | "semaines" | "mois"
+  dailyGain         Float?            // Gain moyen quotidien visé (g/jour), animaux à l'engrais
+  layingRate        Float?            // Taux de ponte (%), poules pondeuses
   createdAt         DateTime          @default(now())
   updatedAt         DateTime          @updatedAt
 
