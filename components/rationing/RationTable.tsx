@@ -5,9 +5,10 @@ import { RationOptimale } from '@/lib/ration-optimizer'
 
 interface Props {
   ration: RationOptimale
+  animalType: 'vache' | 'taurillon' | 'ovin'
 }
 
-export function RationTable({ ration }: Props) {
+export function RationTable({ ration, animalType }: Props) {
   return (
     <div className="overflow-x-auto">
       <table className="w-full text-sm">
@@ -16,7 +17,7 @@ export function RationTable({ ration }: Props) {
             <th className="text-left py-2 px-2 font-semibold">Aliment</th>
             <th className="text-right py-2 px-2 font-semibold">Brute (kg)</th>
             <th className="text-right py-2 px-2 font-semibold">MS (kg)</th>
-            <th className="text-right py-2 px-2 font-semibold">UFL/V</th>
+            <th className="text-right py-2 px-2 font-semibold">{animalType === 'vache' ? 'UFL' : 'UFV'}</th>
             <th className="text-right py-2 px-2 font-semibold">PDI (g)</th>
             <th className="text-right py-2 px-2 font-semibold">Ca (g)</th>
             <th className="text-right py-2 px-2 font-semibold">P (g)</th>

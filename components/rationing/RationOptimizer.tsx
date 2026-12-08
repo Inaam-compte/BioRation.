@@ -100,7 +100,7 @@ export function RationOptimizer({ animalType, besoins, aliments }: RationOptimiz
                 <div className="flex items-center gap-1.5 text-xs text-gray-500 mb-1">
                   <Zap className="h-3.5 w-3.5 text-yellow-600" /> Énergie
                 </div>
-                <div className="text-lg font-bold">{besoinEnergie.toFixed(2)} <span className="text-xs font-normal text-gray-500">UFL/UFV</span></div>
+                <div className="text-lg font-bold">{besoinEnergie.toFixed(2)} <span className="text-xs font-normal text-gray-500">{animalType === 'vache' ? 'UFL' : 'UFV'}</span></div>
               </div>
               <div className="rounded-lg border border-gray-200 p-3">
                 <div className="flex items-center gap-1.5 text-xs text-gray-500 mb-1">
@@ -182,9 +182,9 @@ export function RationOptimizer({ animalType, besoins, aliments }: RationOptimiz
               </Card>
             )}
 
-            <NutritionCharts ration={rationActuelle} />
+            <NutritionCharts ration={rationActuelle} animalType={animalType} />
             <NutritionSummary ration={rationActuelle} besoins={besoinsEffectifs} animalType={animalType} />
-            <RationTable ration={rationActuelle} />
+            <RationTable ration={rationActuelle} animalType={animalType} />
 
             {correction && correction.besoinCorrection && (
               <Card className="border-blue-200 bg-blue-50/50">

@@ -5,6 +5,8 @@ import { RationOptimale } from '@/lib/ration-optimizer'
 
 interface Props {
   ration: RationOptimale
+  // Vaches : UFL ; taurillons et ovins en engraissement : UFV
+  animalType: 'vache' | 'taurillon' | 'ovin'
 }
 
 const STATUT_BAR: Record<string, string> = {
@@ -27,13 +29,14 @@ function Bar({ label, value, className }: { label: string; value: number; classN
   )
 }
 
-export function NutritionCharts({ ration }: Props) {
+export function NutritionCharts({ ration, animalType }: Props) {
+  const unite = animalType === 'vache' ? 'UFL' : 'UFV'
   const barColor = STATUT_BAR[ration.statut] ?? 'bg-gray-400'
 
   return (
     <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
       <div className="rounded-lg border p-3 space-y-2">
-        <div className="text-sm text-gray-600">Énergie (UFL/UFV)</div>
+        <div className="text-sm text-gray-600">Énergie ({unite})</div>
         <div className="text-xl font-bold">{ration.totalUFL.toFixed(2)}</div>
         <Bar label="Couverture" value={ration.couvertureUFL} className={barColor} />
       </div>
