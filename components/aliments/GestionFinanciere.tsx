@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from 'react'
 import Link from 'next/link'
-import { ChevronLeftIcon, MagnifyingGlassIcon } from '@heroicons/react/24/outline'
+import { ChevronLeftIcon, MagnifyingGlassIcon, TrashIcon } from '@heroicons/react/24/outline'
 import { alimentsDeReference } from '@/components/rationing/alimentsReference'
 import { clePrixAliment } from '@/lib/prix-aliments'
 
@@ -58,11 +58,13 @@ export function GestionFinanciere({ alimentsBase, prixInitiaux }: Props) {
   const [enregistre, setEnregistre] = useState<Record<string, string>>(depart)
   const [recherche, setRecherche] = useState('')
   const [etat, setEtat] = useState<'repos' | 'envoi' | 'ok' | 'erreur'>('repos')
+  const [message, setMessage] = useState('')
 
   const valeursSaisies = (source: Record<string, string>) =>
     Object.entries(source).filter(([, v]) => v !== '' && Number.isFinite(parseFloat(v)))
 
   const nbRenseignes = valeursSaisies(prix).length
+  const nbEnregistres = valeursSaisies(enregistre).length
   const modifie = JSON.stringify(valeursSaisies(prix).sort()) !== JSON.stringify(valeursSaisies(enregistre).sort())
 
   const filtre = clePrixAliment(recherche)
@@ -73,10 +75,11 @@ export function GestionFinanciere({ alimentsBase, prixInitiaux }: Props) {
     if (etat !== 'envoi') setEtat('repos')
   }
 
-  const enregistrer = async () => {
+  // Envoie la liste complète des prix `source` et la garde comme version enregistrée
+  const sauvegarder = async (source: Record<string, string>, confirmation: string) => {
     setEtat('envoi')
     try {
-      const liste = valeursSaisies(prix).map(([cle, v]) => ({
+      const liste = valeursSaisies(source).map(([cle, v]) => ({
         nom: nomParCle.get(cle) ?? cle,
         prixParKg: Math.max(0, parseFloat(v)),
       }))
@@ -86,11 +89,26 @@ export function GestionFinanciere({ alimentsBase, prixInitiaux }: Props) {
         body: JSON.stringify({ prix: liste }),
       })
       if (!res.ok) throw new Error(String(res.status))
-      setEnregistre(prix)
+      setEnregistre(source)
+      setMessage(confirmation)
       setEtat('ok')
     } catch {
       setEtat('erreur')
     }
+  }
+
+  const enregistrer = () => sauvegarder(prix, 'Prix enregistrés. Ils sont utilisés dans le coût de vos rations.')
+
+  // Efface le prix d'un seul aliment, tout de suite (les autres modifications en cours restent à enregistrer)
+  const effacer = (cle: string) => {
+    setPrix((prev) => ({ ...prev, [cle]: '' }))
+    return sauvegarder({ ...enregistre, [cle]: '' }, `Prix de « ${nomParCle.get(cle) ?? cle} » effacé.`)
+  }
+
+  const toutEffacer = () => {
+    if (!window.confirm('Effacer tous les prix enregistrés ? Cette action est immédiate.')) return
+    setPrix({})
+    return sauvegarder({}, 'Tous les prix ont été effacés.')
   }
 
   return (
@@ -135,9 +153,22 @@ export function GestionFinanciere({ alimentsBase, prixInitiaux }: Props) {
           </button>
         </div>
 
-        {etat === 'ok' && !modifie && (
+        <p className="mb-4 text-sm text-gray-600">
+          Pour <strong>modifier</strong> un prix, cliquez dans sa case, changez la valeur puis enregistrez.
+          Pour l&apos;<strong>effacer</strong>, cliquez sur la corbeille à droite de la case.
+          {nbEnregistres > 0 && (
+            <>
+              {' '}
+              <button type="button" onClick={toutEffacer} disabled={etat === 'envoi'} className="font-semibold text-red-600 underline hover:text-red-700 disabled:opacity-50">
+                Effacer tous les prix
+              </button>
+            </>
+          )}
+        </p>
+
+        {etat === 'ok' && !modifie && message && (
           <p role="status" className="mb-4 rounded-lg border border-green-300 bg-green-50 px-4 py-3 text-sm font-semibold text-green-800">
-            Prix enregistrés. Ils sont utilisés dans le coût de vos rations.
+            {message}
           </p>
         )}
         {etat === 'erreur' && (
@@ -172,27 +203,43 @@ export function GestionFinanciere({ alimentsBase, prixInitiaux }: Props) {
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-gray-100">
-                  {items.map((l) => (
-                    <tr key={l.cle} className="hover:bg-emerald-50/40">
-                      <td className="px-4 py-2 text-sm text-gray-900">{l.nom}</td>
-                      <td className="px-4 py-1.5 text-right">
-                        <div className="inline-flex items-center gap-2">
-                          <input
-                            type="number"
-                            min={0}
-                            step={0.001}
-                            inputMode="decimal"
-                            placeholder="0.000"
-                            value={prix[l.cle] ?? ''}
-                            onChange={(e) => changer(l.cle, e.target.value)}
-                            aria-label={`Prix de ${l.nom} en dinars par kg`}
-                            className="h-9 w-28 rounded-md border border-gray-300 bg-white px-2 text-right text-sm focus:border-emerald-600 focus:outline-none focus:ring-2 focus:ring-emerald-200"
-                          />
-                          <span className="w-10 text-left text-xs text-gray-500">DT/kg</span>
-                        </div>
-                      </td>
-                    </tr>
-                  ))}
+                  {items.map((l) => {
+                    const saisi = prix[l.cle] ?? ''
+                    const sauve = enregistre[l.cle] ?? ''
+                    const aUnPrixEnregistre = sauve !== ''
+                    const enCours = saisi !== sauve // modifié, pas encore enregistré
+                    return (
+                      <tr key={l.cle} className={aUnPrixEnregistre && !enCours ? 'bg-green-50/60 hover:bg-green-50' : 'hover:bg-emerald-50/40'}>
+                        <td className="px-4 py-2 text-sm text-gray-900">{l.nom}</td>
+                        <td className="px-4 py-1.5 text-right">
+                          <div className="inline-flex items-center gap-2">
+                            <input
+                              type="number"
+                              min={0}
+                              step={0.001}
+                              inputMode="decimal"
+                              placeholder="0.000"
+                              value={saisi}
+                              onChange={(e) => changer(l.cle, e.target.value)}
+                              aria-label={`Prix de ${l.nom} en dinars par kg`}
+                              className={`h-9 w-28 rounded-md border bg-white px-2 text-right text-sm focus:border-emerald-600 focus:outline-none focus:ring-2 focus:ring-emerald-200 ${enCours ? 'border-amber-400' : 'border-gray-300'}`}
+                            />
+                            <span className="w-10 text-left text-xs text-gray-500">DT/kg</span>
+                            <button
+                              type="button"
+                              onClick={() => effacer(l.cle)}
+                              disabled={saisi === '' || etat === 'envoi'}
+                              aria-label={`Effacer le prix de ${l.nom}`}
+                              title="Effacer ce prix"
+                              className="rounded-md p-1.5 text-red-600 hover:bg-red-50 disabled:cursor-not-allowed disabled:text-gray-300 disabled:hover:bg-transparent"
+                            >
+                              <TrashIcon className="h-4 w-4" />
+                            </button>
+                          </div>
+                        </td>
+                      </tr>
+                    )
+                  })}
                 </tbody>
               </table>
             </section>
