@@ -15,6 +15,8 @@ const rationSchema = z.object({
         quantiteBrute: z.number().nonnegative(),
         quantiteMS: z.number().nonnegative(),
         origine: z.string().optional(),
+        prixParKg: z.number().nonnegative().optional(),
+        cout: z.number().nonnegative().optional(),
       })
     )
     .min(1)

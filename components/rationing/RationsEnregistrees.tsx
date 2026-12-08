@@ -14,7 +14,7 @@ export interface RationEnregistree {
   animalType: string
   createdAt: string
   besoins: Record<string, number | string>
-  aliments: { nom: string; categorie?: string; quantiteBrute: number; quantiteMS: number; origine?: string }[]
+  aliments: { nom: string; categorie?: string; quantiteBrute: number; quantiteMS: number; origine?: string; prixParKg?: number; cout?: number }[]
   resume: Resume
 }
 
@@ -94,7 +94,9 @@ function LigneRation({ ration }: { ration: RationEnregistree }) {
                     <th className="py-1.5 pr-2 font-semibold">Aliment</th>
                     <th className="py-1.5 px-2 text-right font-semibold">Brute (kg)</th>
                     <th className="py-1.5 px-2 text-right font-semibold">MS (kg)</th>
-                    <th className="py-1.5 pl-2 font-semibold">Origine</th>
+                    <th className="py-1.5 px-2 font-semibold">Origine</th>
+                    <th className="py-1.5 px-2 text-right font-semibold">Prix (DT/kg)</th>
+                    <th className="py-1.5 pl-2 text-right font-semibold">Coût (DT)</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -103,12 +105,20 @@ function LigneRation({ ration }: { ration: RationEnregistree }) {
                       <td className="py-1.5 pr-2">{a.nom}</td>
                       <td className="py-1.5 px-2 text-right">{a.quantiteBrute.toFixed(1)}</td>
                       <td className="py-1.5 px-2 text-right">{a.quantiteMS.toFixed(1)}</td>
-                      <td className="py-1.5 pl-2">{ORIGINE_LABEL[a.origine ?? ''] ?? a.origine}</td>
+                      <td className="py-1.5 px-2">{ORIGINE_LABEL[a.origine ?? ''] ?? a.origine}</td>
+                      <td className="py-1.5 px-2 text-right">{a.prixParKg ? a.prixParKg.toFixed(3) : '—'}</td>
+                      <td className="py-1.5 pl-2 text-right">{a.cout ? a.cout.toFixed(3) : '—'}</td>
                     </tr>
                   ))}
                 </tbody>
               </table>
             </div>
+            {nombre(ration.resume.coutTotal) > 0 && (
+              <div className="font-semibold text-gray-900">
+                Coût de la ration : {nombre(ration.resume.coutTotal).toFixed(3)} DT par jour
+                <span className="font-normal text-gray-600"> ({(nombre(ration.resume.coutTotal) * 30).toFixed(3)} DT sur 30 jours)</span>
+              </div>
+            )}
             <div className="grid grid-cols-2 gap-x-4 gap-y-1 text-gray-700 sm:grid-cols-3">
               <div>Besoin énergie : <span className="font-semibold">{nombre(ration.besoins.energie).toFixed(2)} {unite}</span></div>
               <div>Besoin protéines : <span className="font-semibold">{nombre(ration.besoins.pdi).toFixed(0)} g PDI</span></div>

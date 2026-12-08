@@ -86,7 +86,7 @@ const sources = (): Source[] => [
  * Un aliment déjà présent (même nom, même section) dans la liste de base est ignoré :
  * la version de la base, qui a des valeurs utilisables, est conservée.
  */
-export function alimentsDeReference(existants: AlimentDispo[]): AlimentDispo[] {
+export function alimentsDeReference(existants: Pick<AlimentDispo, 'nom' | 'categorie'>[]): AlimentDispo[] {
   const deja = new Set(existants.map((a) => `${a.categorie}|${frKey(a.nom)}`))
   const ajoutes: AlimentDispo[] = []
   const toutes = sources()

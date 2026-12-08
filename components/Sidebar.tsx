@@ -33,6 +33,7 @@ const mainNavigation = [
     children: [
       { name: 'Gestion des aliments', href: '/aliments' },
       { name: 'Limites d\'incorporation', href: '/aliments/limits' },
+      { name: 'Gestion financière', href: '/aliments/finance' },
       { name: 'Gestion des stocks', href: '/supply' },
     ],
   },

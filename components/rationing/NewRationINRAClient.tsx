@@ -1,6 +1,6 @@
 "use client"
 
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
 import { ArrowLeft, ChevronDown, ArrowRight } from 'lucide-react'
 import { Button } from '@/components/ui/button'
@@ -38,6 +38,8 @@ interface CategoryData {
 interface NewRationINRAClientProps {
   categories: CategoryData[]
   aliments: Aliment[]
+  // Prix en DT/kg saisis dans Aliments > Gestion financière (clé = nom normalisé)
+  prixParCle: Record<string, number>
 }
 
 type StageType = 'selection' | 'calcul' | 'resultats'
@@ -124,13 +126,21 @@ const alimentsParDefaut: AlimentDispo[] = [
   }
 ]
 
-export function NewRationINRAClient({ categories, aliments }: NewRationINRAClientProps) {
+export function NewRationINRAClient({ categories, aliments, prixParCle }: NewRationINRAClientProps) {
   const [stage, setStage] = useState<StageType>('selection')
   const [selectedCategory, setSelectedCategory] = useState<CategoryData | null>(null)
   const [besoins, setBesoins] = useState<DairyCowNeeds | BeefBullNeeds | SheepNeeds | null>(null)
   const [snapshot, setSnapshot] = useState<RationSnapshot | null>(null)
   const [sauvegarde, setSauvegarde] = useState<'repos' | 'envoi' | 'ok'>('repos')
   const [messageErreur, setMessageErreur] = useState('')
+  const messageRef = useRef<HTMLDivElement>(null)
+
+  // Fait défiler jusqu'au message de sauvegarde (succès ou erreur) pour qu'il soit toujours vu
+  useEffect(() => {
+    if (sauvegarde === 'ok' || messageErreur) {
+      messageRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+    }
+  }, [sauvegarde, messageErreur])
   const [alimentsDispo, setAlimentsDispo] = useState<AlimentDispo[]>(() => {
     const base: AlimentDispo[] = aliments && aliments.length > 0 ? aliments.map(a => ({
       id: a.id,
@@ -300,10 +310,24 @@ export function NewRationINRAClient({ categories, aliments }: NewRationINRAClien
               animalType={selectedCategory.type}
               besoins={besoins}
               aliments={alimentsDispo}
+              prixParCle={prixParCle}
               onSnapshotChange={setSnapshot}
             />
 
             <div className="space-y-3">
+              {sauvegarde === 'ok' && (
+                <div ref={messageRef} role="status" className="rounded-md border border-green-300 bg-green-50 px-4 py-3 text-sm text-green-800">
+                  <span className="font-semibold">Ration sauvegardée.</span>{' '}
+                  <Link href="/rationing#rations-enregistrees" className="font-semibold underline">
+                    Voir mes rations enregistrées
+                  </Link>
+                </div>
+              )}
+              {messageErreur && (
+                <div ref={messageRef} role="alert" className="rounded-md border border-red-300 bg-red-50 px-4 py-3 text-sm text-red-800">
+                  {messageErreur}
+                </div>
+              )}
               <div className="flex flex-wrap items-center gap-4">
                 <Button variant="outline" onClick={handleReset}>
                   Nouvelle ration
@@ -313,20 +337,9 @@ export function NewRationINRAClient({ categories, aliments }: NewRationINRAClien
                   onClick={handleSave}
                   disabled={sauvegarde === 'envoi'}
                 >
-                  {sauvegarde === 'envoi' ? 'Sauvegarde…' : 'Sauvegarder la ration'}
+                  {sauvegarde === 'envoi' ? 'Sauvegarde…' : sauvegarde === 'ok' ? 'Ration sauvegardée ✓' : 'Sauvegarder la ration'}
                 </Button>
               </div>
-              {sauvegarde === 'ok' && (
-                <p role="status" className="text-sm text-green-700">
-                  Ration sauvegardée.{' '}
-                  <Link href="/rationing#rations-enregistrees" className="font-semibold underline">
-                    Voir mes rations enregistrées
-                  </Link>
-                </p>
-              )}
-              {messageErreur && (
-                <p role="alert" className="text-sm text-red-700">{messageErreur}</p>
-              )}
             </div>
           </div>
         )}

@@ -2,8 +2,10 @@
 
 import React, { useEffect, useState } from 'react'
 import Image from 'next/image'
-import { 
-  CubeIcon, 
+import Link from 'next/link'
+import {
+  BanknotesIcon,
+  CubeIcon,
   MagnifyingGlassIcon, 
   PlusIcon,
   PencilSquareIcon,
@@ -244,6 +246,13 @@ export default function AlimentsClient({
             <ChartBarIcon className="h-4 w-4" />
             Limite d&apos;incorporation
           </button>
+          <Link
+            href="/aliments/finance"
+            className="inline-flex items-center gap-x-2 rounded-md border border-gray-300 bg-white px-4 py-2 text-sm font-semibold text-gray-700 shadow-sm hover:bg-gray-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-green-600 transition-colors"
+          >
+            <BanknotesIcon className="h-4 w-4" />
+            Gestion financière
+          </Link>
           <button
             onClick={() => {
               setEditingAliment(null)

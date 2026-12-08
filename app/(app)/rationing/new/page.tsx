@@ -1,4 +1,5 @@
 import { prisma } from '@/lib/prisma'
+import { requireUserId } from '@/lib/auth-utils'
 import { NewRationINRAClient } from '@/components/rationing/NewRationINRAClient'
 
 // Cette page interroge la liste des aliments à chaque visite : elle ne doit jamais
@@ -44,6 +45,13 @@ const ALIMENTS_EXCLUS = [
 ]
 
 export default async function NewRationPage() {
+  const userId = await requireUserId()
+
+  // Prix saisis dans Aliments > Gestion financière (DT par kg brut)
+  const prix = await prisma.prixAliment.findMany({ where: { userId } })
+  const prixParCle: Record<string, number> = {}
+  for (const p of prix) prixParCle[p.cle] = p.prixParKg
+
   const aliments = await prisma.aliment.findMany({
     where: {
       name_fr: { notIn: ALIMENTS_EXCLUS }
@@ -87,5 +95,5 @@ export default async function NewRationPage() {
     }
   })
 
-  return <NewRationINRAClient categories={categories} aliments={alimentsData} />
+  return <NewRationINRAClient categories={categories} aliments={alimentsData} prixParCle={prixParCle} />
 }

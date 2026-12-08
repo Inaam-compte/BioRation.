@@ -9,6 +9,8 @@ import { NutritionCharts } from '@/components/rationing/NutritionCharts'
 import { NutritionSummary } from '@/components/rationing/NutritionSummary'
 import { RationTable } from '@/components/rationing/RationTable'
 import { OrigineRation } from '@/components/rationing/OrigineRation'
+import { CoutRation } from '@/components/rationing/CoutRation'
+import { clePrixAliment } from '@/lib/prix-aliments'
 import { DairyCowNeeds, BeefBullNeeds, SheepNeeds } from '@/lib/inra-calculations'
 import {
   AlimentDispo,
@@ -20,7 +22,7 @@ import type { AnimalType } from '@/components/rationing/BesoinsCalculator'
 // Instantané de la ration saisie, transmis au parent pour le bouton « Sauvegarder la ration »
 export interface RationSnapshot {
   besoins: Record<string, number | string>
-  aliments: { nom: string; categorie: string; quantiteBrute: number; quantiteMS: number; origine: string }[]
+  aliments: { nom: string; categorie: string; quantiteBrute: number; quantiteMS: number; origine: string; prixParKg: number; cout: number }[]
   resume: Record<string, number | string>
 }
 
@@ -28,6 +30,8 @@ interface RationOptimizerProps {
   animalType: AnimalType
   besoins: DairyCowNeeds | BeefBullNeeds | SheepNeeds
   aliments: AlimentDispo[]
+  // Prix en DT/kg saisis dans Gestion financière, par clé d'aliment (voir lib/prix-aliments.ts)
+  prixParCle: Record<string, number>
   onSnapshotChange?: (snapshot: RationSnapshot | null) => void
 }
 
@@ -41,7 +45,7 @@ function getBesoinEnergie(besoins: DairyCowNeeds | BeefBullNeeds | SheepNeeds): 
  * - si oui, confirmation ("ça va")
  * - sinon, proposition de correction (aliments à ajouter en quantité, ou à réduire)
  */
-export function RationOptimizer({ animalType, besoins, aliments, onSnapshotChange }: RationOptimizerProps) {
+export function RationOptimizer({ animalType, besoins, aliments, prixParCle, onSnapshotChange }: RationOptimizerProps) {
   const [quantites, setQuantites] = useState<Record<string, number>>({})
   // Origine choisie pour chaque aliment (Ferme, Région, Extérieur)
   const [origines, setOrigines] = useState<Record<string, string>>({})
@@ -61,9 +65,13 @@ export function RationOptimizer({ animalType, besoins, aliments, onSnapshotChang
 
   // Les aliments sans valeurs nutritionnelles (UFL, PDI, Ca, P) restent visibles dans le
   // sélecteur mais ne sont jamais utilisés dans le calcul ni proposés en correction.
+  // Prix (DT par kg brut) saisis dans Aliments > Gestion financière : ils remplacent tout
+  // prix par défaut, les coûts de la ration sont toujours en dinars tunisiens.
   const alimentsCalculables = useMemo(
-    () => aliments.filter(a => !a.valeursManquantes),
-    [aliments]
+    () => aliments
+      .filter(a => !a.valeursManquantes)
+      .map(a => ({ ...a, prix_par_kg: prixParCle[clePrixAliment(a.nom)] ?? 0 })),
+    [aliments, prixParCle]
   )
 
   const saisies = useMemo(
@@ -107,8 +115,11 @@ export function RationOptimizer({ animalType, besoins, aliments, onSnapshotChang
         quantiteBrute: i.quantiteBrute,
         quantiteMS: i.quantiteMS,
         origine: origines[i.aliment.id] ?? '',
+        prixParKg: i.aliment.prix_par_kg ?? 0,
+        cout: i.cout,
       })),
       resume: {
+        coutTotal: rationActuelle.totalCout,
         statut: rationActuelle.statut,
         totalMS: rationActuelle.totalMS,
         couvertureEnergie: rationActuelle.couvertureUFL,
@@ -198,6 +209,9 @@ export function RationOptimizer({ animalType, besoins, aliments, onSnapshotChang
 
         {/* Origine des aliments choisis et pourcentage de chacune (toujours affichée) */}
         <OrigineRation ration={rationActuelle} origines={origines} />
+
+        {/* Coût de la ration en DT, d'après les prix saisis sous chaque aliment */}
+        <CoutRation ration={rationActuelle} />
 
         {!rationActuelle && (
           <Card className="border-dashed border-2 border-gray-300 bg-gray-50/50">

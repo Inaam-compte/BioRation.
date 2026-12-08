@@ -114,6 +114,22 @@ model Ration {
   @@index([userId])
 }
 
+// Prix des aliments en dinars tunisiens (DT) par kg de matière brute, saisis par l'utilisateur
+// dans Aliments > Gestion financière. `cle` = nom normalisé (voir lib/prix-aliments.ts) :
+// il permet de retrouver le prix aussi bien pour les aliments de la base que pour ceux des
+// tableaux de référence.
+model PrixAliment {
+  id        String   @id @default(cuid())
+  userId    String
+  cle       String
+  nom       String
+  prixParKg Float
+  updatedAt DateTime @updatedAt
+
+  @@unique([userId, cle])
+  @@index([userId])
+}
+
 model Aliment {
   id            String   @id @default(cuid())
   name_fr       String
