@@ -24,9 +24,11 @@ interface Props {
 }
 
 export function FeedSelector({ aliments, quantites, onQuantiteChange, origines, onOrigineChange }: Props) {
-  // Coché indépendamment de la quantité : cocher un aliment affiche 0 kg par défaut
+  // Coché indépendamment de la quantité : cocher un aliment laisse la case des kg vide
   // (à l'utilisateur de saisir la vraie quantité), sans se décocher automatiquement.
   const [cochés, setCochés] = useState<Set<string>>(new Set())
+  // Texte saisi dans la case des kg de chaque aliment (vide tant que rien n'est tapé)
+  const [saisies, setSaisies] = useState<Record<string, string>>({})
 
   const toggle = (id: string, checked: boolean) => {
     setCochés(prev => {
@@ -35,6 +37,7 @@ export function FeedSelector({ aliments, quantites, onQuantiteChange, origines, 
       else next.delete(id)
       return next
     })
+    if (!checked) setSaisies(prev => ({ ...prev, [id]: '' }))
     onQuantiteChange(id, checked ? (quantites[id] || 0) : 0)
   }
 
@@ -108,8 +111,12 @@ export function FeedSelector({ aliments, quantites, onQuantiteChange, origines, 
           step={0.1}
           disabled={!active}
           placeholder="kg"
-          value={active ? (quantites[a.id] ?? 0) : ''}
-          onChange={(e) => onQuantiteChange(a.id, parseFloat(e.target.value) || 0)}
+          value={active ? (saisies[a.id] ?? '') : ''}
+          onChange={(e) => {
+            // Le texte saisi est conservé tel quel (case vide au départ, pas de « 0 » imposé)
+            setSaisies(prev => ({ ...prev, [a.id]: e.target.value }))
+            onQuantiteChange(a.id, parseFloat(e.target.value) || 0)
+          }}
           className="w-20 h-8 text-xs"
         />
       </div>
