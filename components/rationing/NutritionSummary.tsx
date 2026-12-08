@@ -76,7 +76,7 @@ export function NutritionSummary({ ration, besoins, animalType }: NutritionSumma
           <CardHeader className="pb-3">
             <div className="flex items-center gap-2">
               <Zap className="h-5 w-5 text-yellow-600" />
-              <CardTitle className="text-base">Énergie ({animalType === 'vache' ? 'UFL' : 'UFV'})</CardTitle>
+              <CardTitle className="text-base">Énergie ({animalType === 'vache' ? 'UFL/UFV' : 'UFV'})</CardTitle>
             </div>
           </CardHeader>
           <CardContent className="space-y-3">

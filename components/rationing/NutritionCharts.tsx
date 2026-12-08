@@ -30,7 +30,7 @@ function Bar({ label, value, className }: { label: string; value: number; classN
 }
 
 export function NutritionCharts({ ration, animalType }: Props) {
-  const unite = animalType === 'vache' ? 'UFL' : 'UFV'
+  const unite = animalType === 'vache' ? 'UFL/UFV' : 'UFV'
   const barColor = STATUT_BAR[ration.statut] ?? 'bg-gray-400'
 
   return (

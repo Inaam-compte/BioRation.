@@ -100,7 +100,7 @@ export function RationOptimizer({ animalType, besoins, aliments }: RationOptimiz
                 <div className="flex items-center gap-1.5 text-xs text-gray-500 mb-1">
                   <Zap className="h-3.5 w-3.5 text-yellow-600" /> Énergie
                 </div>
-                <div className="text-lg font-bold">{besoinEnergie.toFixed(2)} <span className="text-xs font-normal text-gray-500">{animalType === 'vache' ? 'UFL' : 'UFV'}</span></div>
+                <div className="text-lg font-bold">{besoinEnergie.toFixed(2)} <span className="text-xs font-normal text-gray-500">{animalType === 'vache' ? 'UFL/UFV' : 'UFV'}</span></div>
               </div>
               <div className="rounded-lg border border-gray-200 p-3">
                 <div className="flex items-center gap-1.5 text-xs text-gray-500 mb-1">
