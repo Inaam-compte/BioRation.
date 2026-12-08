@@ -7,7 +7,7 @@ import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
 import { BesoinsCalculator } from '@/components/rationing/BesoinsCalculator'
-import { RationOptimizer } from '@/components/rationing/RationOptimizer'
+import { RationOptimizer, type RationSnapshot } from '@/components/rationing/RationOptimizer'
 import { DairyCowNeeds, BeefBullNeeds, SheepNeeds } from '@/lib/inra-calculations'
 import { AlimentDispo } from '@/lib/ration-optimizer'
 import { alimentsDeReference } from '@/components/rationing/alimentsReference'
@@ -128,6 +128,9 @@ export function NewRationINRAClient({ categories, aliments }: NewRationINRAClien
   const [stage, setStage] = useState<StageType>('selection')
   const [selectedCategory, setSelectedCategory] = useState<CategoryData | null>(null)
   const [besoins, setBesoins] = useState<DairyCowNeeds | BeefBullNeeds | SheepNeeds | null>(null)
+  const [snapshot, setSnapshot] = useState<RationSnapshot | null>(null)
+  const [sauvegarde, setSauvegarde] = useState<'repos' | 'envoi' | 'ok'>('repos')
+  const [messageErreur, setMessageErreur] = useState('')
   const [alimentsDispo, setAlimentsDispo] = useState<AlimentDispo[]>(() => {
     const base: AlimentDispo[] = aliments && aliments.length > 0 ? aliments.map(a => ({
       id: a.id,
@@ -163,6 +166,36 @@ export function NewRationINRAClient({ categories, aliments }: NewRationINRAClien
     setStage('selection')
     setSelectedCategory(null)
     setBesoins(null)
+    setSnapshot(null)
+    setSauvegarde('repos')
+    setMessageErreur('')
+  }
+
+  const handleSave = async () => {
+    setMessageErreur('')
+    if (!snapshot || !selectedCategory) {
+      setSauvegarde('repos')
+      setMessageErreur('Cochez au moins un aliment et entrez sa quantité en kg avant de sauvegarder la ration.')
+      return
+    }
+    setSauvegarde('envoi')
+    try {
+      const date = new Date().toLocaleDateString('fr-FR', { day: 'numeric', month: 'short', year: 'numeric' })
+      const res = await fetch('/api/rations', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          titre: `${selectedCategory.title} — ${date}`,
+          animalType: selectedCategory.type,
+          ...snapshot,
+        }),
+      })
+      if (!res.ok) throw new Error(String(res.status))
+      setSauvegarde('ok')
+    } catch {
+      setSauvegarde('repos')
+      setMessageErreur('La ration n’a pas pu être sauvegardée. Vérifiez votre connexion puis réessayez.')
+    }
   }
 
   return (
@@ -267,15 +300,33 @@ export function NewRationINRAClient({ categories, aliments }: NewRationINRAClien
               animalType={selectedCategory.type}
               besoins={besoins}
               aliments={alimentsDispo}
+              onSnapshotChange={setSnapshot}
             />
 
-            <div className="flex gap-4">
-              <Button variant="outline" onClick={handleReset}>
-                Nouvelle ration
-              </Button>
-              <Button className="bg-green-600 hover:bg-green-700">
-                Sauvegarder la ration
-              </Button>
+            <div className="space-y-3">
+              <div className="flex flex-wrap items-center gap-4">
+                <Button variant="outline" onClick={handleReset}>
+                  Nouvelle ration
+                </Button>
+                <Button
+                  className="bg-green-600 hover:bg-green-700"
+                  onClick={handleSave}
+                  disabled={sauvegarde === 'envoi'}
+                >
+                  {sauvegarde === 'envoi' ? 'Sauvegarde…' : 'Sauvegarder la ration'}
+                </Button>
+              </div>
+              {sauvegarde === 'ok' && (
+                <p role="status" className="text-sm text-green-700">
+                  Ration sauvegardée.{' '}
+                  <Link href="/rationing#rations-enregistrees" className="font-semibold underline">
+                    Voir mes rations enregistrées
+                  </Link>
+                </p>
+              )}
+              {messageErreur && (
+                <p role="alert" className="text-sm text-red-700">{messageErreur}</p>
+              )}
             </div>
           </div>
         )}

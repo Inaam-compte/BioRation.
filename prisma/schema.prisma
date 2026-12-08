@@ -99,6 +99,21 @@ model Animal {
   @@index([userId])
 }
 
+// Ration sauvegardée depuis la page « Nouvelle ration » : instantané (besoins, aliments,
+// quantités, origines, couvertures) figé au moment de la sauvegarde.
+model Ration {
+  id         String   @id @default(cuid())
+  userId     String
+  titre      String
+  animalType String   // 'vache' | 'taurillon' | 'ovin'
+  besoins    Json
+  aliments   Json
+  resume     Json
+  createdAt  DateTime @default(now())
+
+  @@index([userId])
+}
+
 model Aliment {
   id            String   @id @default(cuid())
   name_fr       String

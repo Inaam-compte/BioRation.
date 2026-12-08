@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button"
 import Link from 'next/link'
 import { Plus, Calculator, ArrowLeft } from 'lucide-react'
 import { AddAnimalDialog } from '@/components/add-animal-dialog'
+import { RationsEnregistrees, type RationEnregistree } from '@/components/rationing/RationsEnregistrees'
 
 // Ne jamais pré-rendre statiquement : la liste des animaux enregistrés doit être à jour.
 export const dynamic = 'force-dynamic'
@@ -16,6 +17,20 @@ export default async function RationingPage() {
     where: { userId },
     orderBy: { createdAt: 'desc' }
   })
+
+  const rationsBrutes = await prisma.ration.findMany({
+    where: { userId },
+    orderBy: { createdAt: 'desc' }
+  })
+  const rations = rationsBrutes.map((r) => ({
+    id: r.id,
+    titre: r.titre,
+    animalType: r.animalType,
+    createdAt: r.createdAt.toISOString(),
+    besoins: r.besoins as RationEnregistree['besoins'],
+    aliments: r.aliments as RationEnregistree['aliments'],
+    resume: r.resume as RationEnregistree['resume'],
+  }))
 
   return (
     <div className="min-h-screen bg-gray-50">
@@ -68,6 +83,8 @@ export default async function RationingPage() {
             </CardContent>
           </Card>
         </div>
+
+        <RationsEnregistrees rations={rations} />
 
         <div className="mb-6">
           <h3 className="text-xl font-semibold text-gray-900 mb-2">Animaux enregistrés</h3>

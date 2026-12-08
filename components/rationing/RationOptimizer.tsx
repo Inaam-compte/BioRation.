@@ -1,6 +1,6 @@
 "use client"
 
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import { CheckCircle, AlertTriangle, PlusCircle, Zap, Leaf, Gauge, GlassWater } from 'lucide-react'
@@ -17,10 +17,18 @@ import {
 } from '@/lib/ration-optimizer'
 import type { AnimalType } from '@/components/rationing/BesoinsCalculator'
 
+// Instantané de la ration saisie, transmis au parent pour le bouton « Sauvegarder la ration »
+export interface RationSnapshot {
+  besoins: Record<string, number | string>
+  aliments: { nom: string; categorie: string; quantiteBrute: number; quantiteMS: number; origine: string }[]
+  resume: Record<string, number | string>
+}
+
 interface RationOptimizerProps {
   animalType: AnimalType
   besoins: DairyCowNeeds | BeefBullNeeds | SheepNeeds
   aliments: AlimentDispo[]
+  onSnapshotChange?: (snapshot: RationSnapshot | null) => void
 }
 
 function getBesoinEnergie(besoins: DairyCowNeeds | BeefBullNeeds | SheepNeeds): number {
@@ -33,7 +41,7 @@ function getBesoinEnergie(besoins: DairyCowNeeds | BeefBullNeeds | SheepNeeds): 
  * - si oui, confirmation ("ça va")
  * - sinon, proposition de correction (aliments à ajouter en quantité, ou à réduire)
  */
-export function RationOptimizer({ animalType, besoins, aliments }: RationOptimizerProps) {
+export function RationOptimizer({ animalType, besoins, aliments, onSnapshotChange }: RationOptimizerProps) {
   const [quantites, setQuantites] = useState<Record<string, number>>({})
   // Origine choisie pour chaque aliment (Ferme, Région, Extérieur)
   const [origines, setOrigines] = useState<Record<string, string>>({})
@@ -69,6 +77,51 @@ export function RationOptimizer({ animalType, besoins, aliments }: RationOptimiz
     () => saisies.length > 0 ? evaluerRationManuelle(saisies, besoinEnergie, besoinPDI, capaciteIngestion) : null,
     [saisies, besoinEnergie, besoinPDI, capaciteIngestion]
   )
+
+  // Tient le parent à jour avec la ration saisie (null tant qu'aucun aliment n'a de quantité)
+  useEffect(() => {
+    if (!onSnapshotChange) return
+    if (!rationActuelle || rationActuelle.totalMS <= 0) {
+      onSnapshotChange(null)
+      return
+    }
+    const pctOrigine = (valeur: string) =>
+      (rationActuelle.aliments
+        .filter(i => (origines[i.aliment.id] ?? '') === valeur)
+        .reduce((s, i) => s + i.quantiteMS, 0) / rationActuelle.totalMS) * 100
+    const pctFerme = pctOrigine('ferme')
+    const pctRegion = pctOrigine('region')
+    onSnapshotChange({
+      besoins: {
+        energie: besoinEnergie,
+        uniteEnergie: animalType === 'vache' ? 'UFL' : 'UFV',
+        pdi: besoinPDI,
+        capaciteIngestion,
+        calcium: besoins.calcium,
+        phosphore: besoins.phosphore,
+        eau: besoins.eauRecommandee,
+      },
+      aliments: rationActuelle.aliments.map(i => ({
+        nom: i.aliment.nom,
+        categorie: i.aliment.categorie,
+        quantiteBrute: i.quantiteBrute,
+        quantiteMS: i.quantiteMS,
+        origine: origines[i.aliment.id] ?? '',
+      })),
+      resume: {
+        statut: rationActuelle.statut,
+        totalMS: rationActuelle.totalMS,
+        couvertureEnergie: rationActuelle.couvertureUFL,
+        couverturePDI: rationActuelle.couverturePDI,
+        couvertureMS: rationActuelle.couvertureMS,
+        pctFerme,
+        pctRegion,
+        pctExterieur: pctOrigine('exterieur'),
+        pctNonPrecisee: pctOrigine(''),
+        pctLocal: pctFerme + pctRegion,
+      },
+    })
+  }, [rationActuelle, origines, onSnapshotChange, animalType, besoins, besoinEnergie, besoinPDI, capaciteIngestion])
 
   const correction = useMemo(() => {
     if (!rationActuelle || rationActuelle.statut === 'vert') return null
